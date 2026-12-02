@@ -1,0 +1,147 @@
+# i-WMS monitoring targets. Copy to conf/targets.conf.
+# One section per target: [was <id>], [con <id>], [web <id>] or [url <id>]. The id is a positive number,
+# unique within was+con, web and url. Check the result with: java -jar iwms.jar list
+#
+# The examples describe a fictional company, sarc:
+#   SALES  영업본부      주문관리 system    ord-was01, ord-was02, ord-web01
+#   LOGIS  물류본부      배송추적 system    trk-was01, trk-web01
+#   MGMT   경영지원본부  그룹웨어 system    gw-was01
+#   IT운영팀: 홍길동 (팀장), 임꺽정, 장길산
+#
+# Common keys
+#   mon_group     group name (required), here the division. One "was/web/url" process monitors one product of one group.
+#   mon_level     0 to 3 (default 1). Selects the check interval <code>_check_interval_level_<n> of iwms.conf.
+#   product       product name (required): WebLogic, JBoss, WebSphere, Tomcat, LENA, JEUS / Apache, IHS, Nginx, iPlanet
+#   version, server (host name), instance, service_level
+#   system_name_kr, system_code   business system the target belongs to (the System screen of the dashboard)
+#   ip_address, port (required)
+#   was_admin_1, was_admin_2, call_to   names shown in alarm messages (phone numbers come from conf/sms.xml)
+
+# WAS instance: POSTs to http://<ip>:<port><wascheck_context>/<wascheck_src>
+# Deploy the probe of the product first (checkwas/<product>/wasCheck.jsp, see checkwas/README.md)
+# as <webapps>/checkwas/wasCheck.jsp.
+# WebLogic, JEUS and WebSphere (with administrative security): console_id and console_pw (an admin or
+# monitor account) are sent to the probe, which reads the JDBC pools (JEUS, WebSphere: also the threads) with it.
+[was 1]
+mon_group = SALES
+mon_level = 1
+product = Tomcat
+version = 9.0
+server = ord-was01
+instance = order_11_8080
+system_name_kr = 주문관리
+system_code = ORD
+ip_address = 192.0.2.11
+port = 8080
+#wascheck_context = /checkwas
+#wascheck_src = wasCheck.jsp
+#was_start_dir = /app/tomcat/order_11
+was_admin_1 = 홍길동
+was_admin_2 = 임꺽정
+# Alarm when the active thread count reaches the limit this many checks in a row (0: off)
+#was_thread_alert_limit = 150
+#was_thread_alert_con_cnt = 3
+# Save thread details to logs/thrd/ when the active thread count reaches this number
+#was_thread_info_limit = 100
+# Alarm when a JDBC pool uses more connections than the limit this many checks in a row (0: off)
+#was_jdbc_alert_limit = 40
+#was_jdbc_alert_con_cnt = 3
+
+[was 2]
+mon_group = SALES
+product = Tomcat
+version = 9.0
+server = ord-was02
+instance = order_21_8080
+system_name_kr = 주문관리
+system_code = ORD
+ip_address = 192.0.2.12
+port = 8080
+was_admin_1 = 홍길동
+was_admin_2 = 임꺽정
+
+[was 3]
+mon_group = LOGIS
+product = JBoss
+version = 6.4
+server = trk-was01
+instance = tracking_11_8080
+system_name_kr = 배송추적
+system_code = TRK
+ip_address = 192.0.2.21
+port = 8080
+was_admin_1 = 장길산
+was_admin_2 = 홍길동
+# JBoss only: the probe counts the connector whose port is "port". When none has it (NAT, Apache in front),
+# it counts the AJP connector, or the HTTP connector with this key
+#jbs_thread_type = HTTP
+
+[was 4]
+mon_group = MGMT
+mon_level = 2
+product = WebLogic
+version = 12.2
+server = gw-was01
+instance = groupware_11_7001
+system_name_kr = 그룹웨어
+system_code = GW
+ip_address = 192.0.2.31
+port = 7001
+was_admin_1 = 임꺽정
+was_admin_2 = 장길산
+# WebLogic only: mon_mode 1 also watches the JDBC connection pools of the instance (default), 2 skips them;
+# console_id, console_pw. A pool the instance should have can be listed as "ds.<pool name> = <description>"
+# (pools found later are kept in data/ds/<id>.list).
+#mon_mode = 1
+#ds.gwDS = groupware pool
+
+# WAS admin console: GETs http://<ip>:<port>/console (JBoss: /web-console)
+#[con 5]
+#mon_group = MGMT
+#product = WebLogic
+#version = 12.2
+#server = gw-was01
+#instance = admin
+#ip_address = 192.0.2.31
+#port = 7001
+
+# Web server: Apache and IHS /server-status, Nginx /nginx_status, iPlanet /.perf
+[web 1]
+mon_group = SALES
+product = Apache
+version = 2.4
+server = ord-web01
+instance = order
+system_name_kr = 주문관리
+system_code = ORD
+ip_address = 192.0.2.10
+port = 80
+was_admin_1 = 홍길동
+was_admin_2 = 임꺽정
+# Checked as http://<cust_url> instead of ip:port when set
+#cust_url = order.sarc.example.com
+# Alarm when the busy worker (session) count reaches the limit this many checks in a row (0: off)
+#web_sess_alert_limit = 300
+#web_sess_alert_con_cnt = 3
+
+[web 2]
+mon_group = LOGIS
+product = Nginx
+version = 1.24
+server = trk-web01
+instance = tracking
+system_name_kr = 배송추적
+system_code = TRK
+ip_address = 192.0.2.20
+port = 80
+was_admin_1 = 장길산
+
+# URL: any response other than 200 raises an alarm
+[url 1]
+mon_group = SALES
+url_name = order-main
+url_addr = http://order.sarc.example.com/health
+# Read timeout in milliseconds
+timeout = 10000
+was_admin_1 = 홍길동
+was_admin_2 = 임꺽정

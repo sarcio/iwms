@@ -1,0 +1,15 @@
+#i-WMS status
+#Tue Dec 01 15:43:41 KST 2026
+url=http\://192.0.2.12\:8080
+id=2
+mon_level=1
+time=2026-12-01 15\:43\:41
+server=ord-was02
+product_code=TCT
+status=WAS_DOWN(\uC811\uC18D\uBD88\uAC00)
+check_cnt=11
+error_message_accum_cnt=6
+type=WAS
+instance=order_21_8080
+product=Tomcat
+mon_group=SALES

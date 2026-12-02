@@ -1,0 +1,60 @@
+# i-WMS settings. Copy to conf/iwms.conf. Every key is optional: the values below are the defaults.
+# The file is read again when it changes (check intervals and log level apply without a restart).
+
+# Check interval in seconds per product code and monitoring level: <code>_check_interval_level_<0-3>
+# Codes: wls jbs wsp tct lna jus con (WAS), apa ngx ipl (web), url. Default: 180
+#tct_check_interval_level_1=60
+#apa_check_interval_level_1=60
+#url_check_interval_level_1=60
+
+# WAS (wasCheck.jsp) checks
+#was_timeout_ms=20000
+#was_retry_interval_ms=30000
+#was_retry_count_before_alarm=2
+#was_alarm_accum_cnt_for_change_critical=5
+
+# Web server (server-status, nginx_status, .perf) checks
+#web_timeout_ms=20000
+#web_retry_interval_ms=30000
+#web_retry_count_before_alarm=2
+#web_alarm_accum_cnt_for_change_critical=5
+
+# Alarms
+#is_alarm=true
+#is_alarm_auto_recover=true
+# Every alarm is written to logs/alarm/alarm.log.<date>. To also send it somewhere, set one of:
+#   alarm_command   a command; the level (0 recover, 1 info, 2 minor, 3 major, 4 critical) and the message
+#                   are appended as two arguments, and "-phone=<numbers>" as a third one when
+#                   is_alarm_send_sms is on
+#   alarm_notifier  the name of a class that implements iwms.alarm.AlarmNotifier (SMS gateway, messenger, ...);
+#                   run with the class on the class path: java -cp iwms.jar:my.jar iwms.Main start
+#                   ("command" and "none" select the built-in behaviours)
+#alarm_command=/usr/local/bin/send-alarm.sh
+#alarm_notifier=com.example.MyNotifier
+# IWMS_DEFAULT or TABLE_FORMAT ("| group | url | server | product | instance | status | admins |")
+#alarm_format=IWMS_DEFAULT
+#is_alarm_send_sms=false
+#is_alarm_solution=false
+#is_alarm_was_detail=false
+#is_alarm_web_detail=false
+#is_alarm_was_thread_full=false
+#is_alarm_was_thread_limit_exceed_detail=false
+#is_alarm_was_jdbc_limit_exceed_detail=false
+#is_alarm_web_session_limit_exceed_detail=false
+# INFO, MINOR, MAJOR, CRITICAL or DOWN
+#alarm_level_was_404=MAJOR
+#alarm_level_was_500=INFO
+#alarm_level_was_503=INFO
+#alarm_level_was_pool_down=INFO
+#alarm_level_was_thread_full=INFO
+#alarm_level_was_thread_limit=MAJOR
+#alarm_level_was_jdbc_limit=INFO
+#alarm_level_web_session_limit=INFO
+
+# Logs
+# Global log level as a number (default 32; above 32 adds debug lines, above 64 more)
+#log_level=32
+# Instance log rotation: monthly, 10days or daily
+#inst_log_rotate=monthly
+# Keep alarm counters across restarts (logs/snap/)
+#is_save_session_to_file=true

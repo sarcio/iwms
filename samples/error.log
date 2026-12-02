@@ -1,0 +1,8 @@
+2026-12-01 15:43:21^ERROR^WAS^2^192.0.2.12^8080^WAS_DOWN(접속불가)^1^[1등급:SALES:9.0]_http://192.0.2.12:8080(ord-was02:order_21_8080)_WAS_DOWN(접속불가)_Tomcat-점검후_담당자(정/부):홍길동/임꺽정_Call!
+2026-12-01 15:43:25^ERROR^WAS^2^192.0.2.12^8080^WAS_DOWN(접속불가)^2^[1등급:SALES:9.0]_http://192.0.2.12:8080(ord-was02:order_21_8080)_WAS_DOWN(접속불가)_Tomcat-점검후_담당자(정/부):홍길동/임꺽정_Call!
+2026-12-01 15:43:29^ERROR^WAS^1^192.0.2.11^8080^WAS_DOWN(503_Service_Unavailable)^1^[1등급:SALES:9.0]_http://192.0.2.11:8080(ord-was01:order_11_8080)_WAS_DOWN(503_Service_Unavailable)_Tomcat-점검후_담당자(정/부):홍길동/임꺽정_Call!
+2026-12-01 15:43:29^ERROR^WAS^2^192.0.2.12^8080^WAS_DOWN(접속불가)^3^[1등급:SALES:9.0]_http://192.0.2.12:8080(ord-was02:order_21_8080)_WAS_DOWN(접속불가)_Tomcat-점검후_담당자(정/부):홍길동/임꺽정_Call!
+2026-12-01 15:43:33^ERROR^WAS^1^192.0.2.11^8080^WAS_DOWN(503_Service_Unavailable)^2^[1등급:SALES:9.0]_http://192.0.2.11:8080(ord-was01:order_11_8080)_WAS_DOWN(503_Service_Unavailable)_Tomcat-점검후_담당자(정/부):홍길동/임꺽정_Call!
+2026-12-01 15:43:33^ERROR^WAS^2^192.0.2.12^8080^WAS_DOWN(접속불가)^4^[1등급:SALES:9.0]_http://192.0.2.12:8080(ord-was02:order_21_8080)_WAS_DOWN(접속불가)_Tomcat-점검후_담당자(정/부):홍길동/임꺽정_Call!
+2026-12-01 15:43:37^ERROR^WAS^2^192.0.2.12^8080^WAS_DOWN(접속불가)^5^[1등급:SALES:9.0]_http://192.0.2.12:8080(ord-was02:order_21_8080)_WAS_DOWN(접속불가)_Tomcat-점검후_담당자(정/부):홍길동/임꺽정_Call!
+2026-12-01 15:43:41^ERROR^WAS^2^192.0.2.12^8080^WAS_DOWN(접속불가)^6^[1등급:SALES:9.0]_http://192.0.2.12:8080(ord-was02:order_21_8080)_WAS_DOWN(접속불가)_Tomcat-점검후_담당자(정/부):홍길동/임꺽정_Call!

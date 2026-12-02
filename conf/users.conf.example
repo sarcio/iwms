@@ -1,0 +1,34 @@
+# Dashboard accounts. Copy to conf/users.conf. One section per user: [user <id>], id is a positive number.
+#
+#   userid      login id (required)
+#   password    "sha256:<hex digest>" or the plain password. To make a digest:
+#                 printf '%s' 'the password' | shasum -a 256        (Linux: sha256sum)
+#   username    display name
+#   status      Y: can log in (default), anything else: waiting for approval
+#   sysop_yn    Y: administrator (sees the URL check menu), default N
+#   workkind    user group shown on the screens (any text)
+#
+# The accounts below are the IT운영팀 of the fictional company sarc used in the examples.
+#   teamname, position, email, client_company, memo   optional
+#
+# Login time and count are kept in data/users/<userid>.properties, login records in logs/login/.
+
+[user 1]
+userid = gildong
+# sha256 of "changeme". The dashboard refuses this published password, so set your own:
+#   printf '%s' 'new password' | shasum -a 256   and write   password = sha256:<digest>
+password = sha256:057ba03d6c44104863dc7361fe4578965d1887360f90a0895882e58a6248fc86
+username = 홍길동
+teamname = IT운영팀
+position = 팀장
+workkind = IT운영
+sysop_yn = Y
+status = Y
+
+[user 2]
+userid = kkeokjeong
+password = sha256:057ba03d6c44104863dc7361fe4578965d1887360f90a0895882e58a6248fc86
+username = 임꺽정
+teamname = IT운영팀
+workkind = IT운영
+status = Y

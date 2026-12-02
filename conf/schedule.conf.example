@@ -1,0 +1,15 @@
+# Backup (maintenance) windows. Copy to conf/schedule.conf. Alarms are not raised while a window is open;
+# the error is recorded in logs/error/error.log.<date> as SCHEDULE or DB_SCHEDULE instead.
+#
+# type  target            days       time
+#   was   <id> | group:<name> | <ip>:<port> | *
+#   web   <id> | group:<name> | <ip>:<port> | *
+#   db    text contained in the description of a JDBC pool of a monitored WebLogic (its POOL_DOWN is not alarmed)
+#   days  * | daily | comma separated: sun,mon,tue,wed,thu,fri,sat
+#   time  HH:mm-HH:mm (a window crossing midnight belongs to its start day)
+#
+# sarc examples: 주문관리 WAS restart window, weekend work of 물류본부, web server patch, 그룹웨어 pool maintenance
+#was    1                    *          01:00-01:30
+#was    group:LOGIS          sat,sun    00:00-06:00
+#web    192.0.2.10:80        daily      23:30-00:30
+#db     groupware            mon        02:00-04:00

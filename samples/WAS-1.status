@@ -1,0 +1,18 @@
+#i-WMS status
+#Tue Dec 01 15:43:43 KST 2026
+url=http\://192.0.2.11\:8080
+id=1
+mon_level=1
+time=2026-12-01 15\:43\:43
+server=ord-was01
+product_code=TCT
+status=WAS_OK
+detail=memory\:100/512  thread\:3/50 pool\:ordDS\:2/10 logDS\:1/5
+check_cnt=12
+error_message_accum_cnt=0
+wascheck_version=1.3
+type=WAS
+elapsed=0.015
+instance=order_11_8080
+product=Tomcat
+mon_group=SALES

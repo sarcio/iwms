@@ -1,0 +1,8 @@
+TYPE    ID  GROUP        CODE TARGET                             LAST CHECK           STATUS
+URL      1  SALES        URL  order-main                         2026-12-01 15:43:43  URL_OK
+WAS      1  SALES        TCT  http://192.0.2.11:8080 order_11_8080 2026-12-01 15:43:43  WAS_OK
+WAS      2  SALES        TCT  http://192.0.2.12:8080 order_21_8080   2026-12-01 15:43:41  WAS_DOWN(접속불가)
+WEB      1  SALES        APA  http://192.0.2.10:80 order       2026-12-01 15:43:43  WEB_OK
+WEB      2  LOGIS        NGX  http://192.0.2.20:80 tracking    2026-12-01 15:43:43  WEB_OK
+
+5 target(s), 1 not OK

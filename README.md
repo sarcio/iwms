@@ -67,7 +67,7 @@ git clone https://github.com/sarcio/iwms.git
 | [1](#1-was) | 감시 대상 WAS마다 | `wasCheck.jsp` 또는 `jmon.war` 배포 | WAS를 감시할 때 |
 | [2](#2-웹서버) | 감시 대상 웹서버마다 | 상태 페이지 설정 | 웹서버를 감시할 때 |
 | [3](#3-에이전트) | 감시 서버 | 에이전트 `iwms.jar` | 필수 |
-| [4](#4-대시보드) | 감시 서버의 Tomcat | 대시보드 `iwms-dashboard.war` | 선택 |
+| [4](#4-대시보드) | 감시 서버 | 대시보드 `iwms-dashboard.war`(단독 실행 또는 WAS에 배포) | 선택 |
 
 URL만 감시한다면 1과 2는 건너뜁니다.
 
@@ -87,12 +87,9 @@ URL만 감시한다면 1과 2는 건너뜁니다.
 | WebLogic 8.1 | `checkwas/weblogic8/` |
 | WebLogic 9, 10, 11 | `checkwas/weblogic9-11/` |
 | WebLogic 12.1 | `checkwas/weblogic12/` |
-| JBoss 4 | `checkwas/jboss4/` |
-| JBoss 5 | `checkwas/jboss5/` |
-| JBoss 6 (EAP 6) | `checkwas/jboss6/` |
-| WebSphere | `checkwas/websphere/` |
-| JEUS 5 | `checkwas/jeus5/` |
-| JEUS(그 밖의 버전) | `checkwas/jeus/` |
+| JBoss AS 4.2~7.1, EAP 4.3~6 | `checkwas/jboss/` |
+| WebSphere 8.5, 9.0 | `checkwas/websphere/` |
+| JEUS 5, 6 | `checkwas/jeus/` |
 
 JSP를 배포할 수 없는 Tomcat(7 이상)에는 같은 값을 돌려주는 서블릿 `checkwas/jmon/jmon.war`를 대신 씁니다. Tomcat 전용이고, 다른 WAS는 `wasCheck.jsp`만 지원합니다.
 
@@ -135,6 +132,13 @@ war 이름이 컨텍스트 경로가 되므로 `targets.conf`의 이 대상에 `
 **그 밖의 WAS**
 
 같은 방법입니다. 그 제품용 `wasCheck.jsp`를 웹 애플리케이션 하나에 넣어 배포합니다. 새 애플리케이션을 만들어도 되고 운영 중인 애플리케이션에 넣어도 됩니다.
+
+WebLogic, JEUS, WebSphere(관리 보안을 켠 경우)는 관리자 계정으로 JDBC 풀(JEUS와 WebSphere는 요청 스레드도)을 읽습니다. [3](#3-에이전트)의 `targets.conf`에서 그 대상에 계정을 적습니다. WebSphere는 monitor 역할만 있는 사용자도 됩니다.
+
+```ini
+console_id = administrator
+console_pw = <비밀번호>
+```
 
 **확인**
 
@@ -191,7 +195,7 @@ cd /opt/iwms
 cp conf/targets.conf.example conf/targets.conf
 ```
 
-`conf/targets.conf`에 감시 대상을 적습니다. 대상 하나가 절 하나입니다.
+`conf/targets.conf`에 감시 대상을 적습니다. 대상 하나가 절 하나입니다. 에이전트가 도는 중에 고쳐도 5초 안에 반영됩니다. 추가하거나 지우거나 바꾼 대상만 시작, 중지, 재시작하고 나머지 대상은 그대로 둡니다.
 
 ```ini
 # 1에서 준비한 WAS
@@ -261,15 +265,26 @@ alarm_command=/opt/iwms/bin/send-alarm.sh    # send-alarm.sh <등급> <메시지
 
 ### 4. 대시보드
 
-화면이 필요할 때만 합니다. Java 6 이상과 Tomcat 7 이상이 필요하고, 에이전트와 같은 홈 디렉터리를 읽습니다.
+화면이 필요할 때만 합니다. 에이전트와 같은 홈 디렉터리를 읽습니다. WAS를 따로 두지 않고 war만으로 띄울 수 있습니다(Java 8 이상).
 
 ```sh
 cp /opt/iwms/conf/users.conf.example /opt/iwms/conf/users.conf    # 로그인 계정을 고칩니다
-cp iwms/iwms-dashboard.war $CATALINA_BASE/webapps/ROOT.war   # ROOT 컨텍스트로 배포
+printf '%s' '새 비밀번호' | shasum -a 256                          # password = sha256:<결과>로 적습니다
+java -jar iwms/iwms-dashboard.war --home /opt/iwms --port 8080      # http://192.0.2.5:8080/
+```
+
+예제 계정의 비밀번호(`changeme`)는 문서에 공개되어 있어서, 바꾸지 않으면 로그인을 거부합니다.
+
+옵션은 `--port`(기본 8080), `--address`(받을 주소), `--home`, `--work`(작업 폴더, 기본 `<홈>/work/dashboard`)입니다. war를 홈 디렉터리에 두었다면 `/opt/iwms/bin/iwms.sh dashboard --port 8080`도 같습니다.
+
+이미 쓰는 WAS(Tomcat 7 이상, Java 6 이상)가 있으면 같은 파일을 ROOT 컨텍스트로 올려도 됩니다.
+
+```sh
+cp iwms/iwms-dashboard.war $CATALINA_BASE/webapps/ROOT.war
 CATALINA_OPTS="-Diwms.home=/opt/iwms" $CATALINA_HOME/bin/catalina.sh start
 ```
 
-브라우저로 접속해 로그인하고 그룹과 제품을 고르면 인스턴스 목록과 수치가 나옵니다. 화면의 실시간 수치는 대시보드가 각 대상을 직접 호출해 얻으므로, 1과 2에서 호출을 제한했다면 대시보드 서버의 IP도 허용해야 합니다.
+브라우저로 접속해 로그인하고 그룹과 제품을 고르면 인스턴스 목록과 수치가 나옵니다. 목록의 Last Status는 에이전트의 마지막 점검 결과로, `OK` 말고는 빨간 표시로 `DOWN`, `POOL`(풀 점검 실패), `THREAD`, `JDBC`, `SESSION`(임계 초과), `ERROR`가 나옵니다. 마우스를 올리면 점검 시각과 전체 상태가 보입니다. 에이전트가 멈춰 점검 결과가 오래되면(점검 주기의 2배에 1분을 더한 시간, 기본 7분) 주황색 `STALE`과 마지막 정상 시각이 나옵니다. 화면의 실시간 수치는 대시보드가 각 대상을 직접 호출해 얻으므로, 1과 2에서 호출을 제한했다면 대시보드 서버의 IP도 허용해야 합니다.
 
 ## 실행 옵션
 
@@ -280,7 +295,7 @@ CATALINA_OPTS="-Diwms.home=/opt/iwms" $CATALINA_HOME/bin/catalina.sh start
 | `web <제품> <그룹>` | 한 제품, 한 그룹의 웹서버만 감시. 제품: `APA` `NGX` `IPL` |
 | `url <그룹>` | 한 그룹의 URL만 감시 |
 | `list` | 읽은 감시 대상 목록 |
-| `status [그룹]` | 대상별 마지막 점검 결과. 종료 코드 0은 모두 정상, 1은 비정상 있음, 2는 아직 결과 없음 |
+| `status [그룹]` | 대상별 마지막 점검 결과. 종료 코드 0은 모두 정상, 1은 비정상 있음, 2는 아직 결과 없음, 3은 수집 지연만 있음(에이전트가 멈췄을 수 있음) |
 | `export <종류>` | `status` `events` `alarms` `perf` `targets`를 CSV나 JSON으로 내보내기 |
 | `console` | 알람, 점검, 성능 로그를 보는 대화형 콘솔 |
 | `-v`, `-h` | 버전, 도움말 |
@@ -307,7 +322,7 @@ java -jar iwms.jar export alarms --days 7 --out alarms.csv
 
 ## 제한 사항
 
-- 실제 서버로 확인한 대상은 Tomcat 7, 8.5, 9, WebLogic 8.1, 9.2, 10.3.6, Apache HTTP Server 2.4, Nginx입니다. WebLogic 6.1과 12.1, JBoss, WebSphere, JEUS, LENA, iPlanet은 모의 서버로만 확인했습니다.
+- 실제 서버로 확인한 대상은 Tomcat 7, 8.5, 9, WebLogic 8.1, 9.2, 10.3.6, JEUS 5, 6, WebSphere 8.5.5, 9.0.5, JBoss AS 4.2, 5.1, 6.1, 7.1, EAP 4.3, 6.1, 6.2, Apache HTTP Server 2.4, Nginx입니다. WebLogic 6.1과 12.1, JBoss 4.0, 4.1, WildFly와 EAP 7 이상, LENA, iPlanet은 모의 서버로만 확인했습니다.
 - `jmon.war`는 Tomcat 전용입니다. 다른 WAS는 `wasCheck.jsp`만 지원합니다.
 - 장애가 이어지면 재확인할 때마다 알람이 다시 나갑니다. URL 감시는 복구 알람이 없습니다.
 - 대시보드는 로그인 세션만 확인하고 HTTPS를 쓰지 않으므로 신뢰할 수 있는 네트워크에서만 씁니다. 계정은 `conf/users.conf`를 고쳐서 관리합니다.

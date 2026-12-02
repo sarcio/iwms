@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Phone numbers of the administrators named in targets.conf (was_admin_1, was_admin_2). Copy to conf/sms.xml.
+     Used when is_alarm_send_sms=true: POOL_DOWN alarms get a "-phone=<numbers>" argument.
+     The names are the IT운영팀 of the fictional company sarc used in the examples. -->
+<sms>
+	<was-admin>
+		<name>홍길동</name>
+		<phone-number>010-0000-0001</phone-number>
+	</was-admin>
+	<was-admin>
+		<name>임꺽정</name>
+		<phone-number>010-0000-0002</phone-number>
+	</was-admin>
+	<was-admin>
+		<name>장길산</name>
+		<phone-number>010-0000-0003</phone-number>
+	</was-admin>
+</sms>
