@@ -47,7 +47,20 @@ flowchart LR
 
 ## 설치 방법
 
-아래 순서대로 합니다. 예시에서 감시 서버의 IP는 `192.0.2.5`, 홈 디렉터리는 `/opt/iwms`입니다.
+먼저 이 저장소를 받습니다. 필요한 파일이 모두 들어 있습니다.
+
+```sh
+git clone https://github.com/sarcio/iwms.git
+```
+
+| 받은 파일 | 쓰는 곳 |
+|---|---|
+| `checkwas/` | 감시 대상 WAS에 배포할 `wasCheck.jsp`(제품별)와 `jmon.war` |
+| `iwms.jar`, `conf/`, `bin/` | 감시 서버의 에이전트 |
+| `iwms-dashboard.war` | 감시 서버의 대시보드 |
+| `examples/`, `samples/` | 알람 연동 예시, 실행 결과 예 |
+
+설치는 아래 순서로 합니다. 예시에서 감시 서버의 IP는 `192.0.2.5`, 홈 디렉터리는 `/opt/iwms`, 받은 위치는 `iwms/`입니다.
 
 | 순서 | 설치 위치 | 설치할 것 | 필요 |
 |---|---|---|---|
@@ -60,25 +73,47 @@ URL만 감시한다면 1과 2는 건너뜁니다.
 
 ### 1. WAS
 
-WAS 종류에 따라 배포할 파일이 다릅니다.
+감시할 WAS마다 그 제품용 `wasCheck.jsp` 하나를 배포합니다. 에이전트가 이 페이지를 호출해 힙, 스레드, JDBC 풀 값을 받습니다.
 
-| WAS | 배포할 파일 |
+**지원 WAS**
+
+제품별 `wasCheck.jsp`는 받은 파일의 `checkwas/` 아래에 제품 이름 폴더로 나뉘어 있습니다. 파일 이름은 모두 `wasCheck.jsp`이고, 감시할 WAS에 맞는 폴더의 것을 가져다 씁니다.
+
+| 지원하는 WAS | 파일이 있는 폴더 |
 |---|---|
-| Tomcat 7 이상, LENA | `wascheck/tct9/wasCheck.jsp` |
-| Tomcat 7 이상인데 JSP를 배포할 수 없음 | `wascheck/jmon/jmon.war` |
-| Tomcat 6 이하 | `wascheck/tct/wasCheck.jsp` |
-| WebLogic 6.1 / 8.1 / 9~11 / 12.1 | `wascheck/wls6`, `wls8`, `wls9`, `wls12`의 `wasCheck.jsp` |
-| JBoss 4 / 5 / 6(EAP 6) | `wascheck/jbs4`, `jbs5`, `jbs6`의 `wasCheck.jsp` |
-| WebSphere | `wascheck/wsp/wasCheck.jsp` |
-| JEUS / JEUS 5 | `wascheck/jus`, `jus5`의 `wasCheck.jsp` |
+| Tomcat 7 이상, LENA | `checkwas/tomcat/` |
+| Tomcat 6 이하 | `checkwas/tomcat6/` |
+| WebLogic 6.1 | `checkwas/weblogic6/` |
+| WebLogic 8.1 | `checkwas/weblogic8/` |
+| WebLogic 9, 10, 11 | `checkwas/weblogic9-11/` |
+| WebLogic 12.1 | `checkwas/weblogic12/` |
+| JBoss 4 | `checkwas/jboss4/` |
+| JBoss 5 | `checkwas/jboss5/` |
+| JBoss 6 (EAP 6) | `checkwas/jboss6/` |
+| WebSphere | `checkwas/websphere/` |
+| JEUS 5 | `checkwas/jeus5/` |
+| JEUS(그 밖의 버전) | `checkwas/jeus/` |
 
-`jmon.war`는 Tomcat 전용입니다. 다른 WAS에서 JSP를 배포할 수 없으면 지금은 방법이 없습니다.
+JSP를 배포할 수 없는 Tomcat(7 이상)에는 같은 값을 돌려주는 서블릿 `checkwas/jmon/jmon.war`를 대신 씁니다. Tomcat 전용이고, 다른 WAS는 `wasCheck.jsp`만 지원합니다.
+
+**배포 위치**
+
+가져온 `wasCheck.jsp`를 WAS의 웹 애플리케이션 안에 둡니다. 위치는 정해져 있지 않습니다. 에이전트가 기본으로 호출하는 주소가 `http://<IP>:<포트>/checkwas/wasCheck.jsp`이므로, 컨텍스트 경로가 `/checkwas`인 애플리케이션에 두면 설정할 것이 없습니다.
+
+다른 위치에 두었다면 [3](#3-에이전트)의 `targets.conf`에서 그 대상에 주소를 적습니다.
+
+```ini
+wascheck_context = /monitor      # 컨텍스트 경로. 기본 /checkwas
+wascheck_src = check.jsp         # 파일 이름. 기본 wasCheck.jsp
+```
+
+아래는 Tomcat에 기본 주소로 배포하는 예입니다.
 
 **Tomcat에 JSP로 배포**
 
 ```sh
 mkdir -p $CATALINA_BASE/webapps/checkwas
-cp wascheck/tct9/wasCheck.jsp $CATALINA_BASE/webapps/checkwas/
+cp iwms/checkwas/tomcat/wasCheck.jsp $CATALINA_BASE/webapps/checkwas/
 ```
 
 재기동은 필요 없습니다. 호출을 감시 서버로 제한하려면 `$CATALINA_BASE/webapps/checkwas/WEB-INF/web.xml`을 만들어 주소를 적습니다.
@@ -89,17 +124,17 @@ cp wascheck/tct9/wasCheck.jsp $CATALINA_BASE/webapps/checkwas/
 </web-app>
 ```
 
-**Tomcat에 jmon으로 배포**(JSP를 쓸 수 없을 때)
+**Tomcat에 jmon으로 배포**(JSP를 배포할 수 없을 때)
 
 ```sh
-cp wascheck/jmon/jmon.war $CATALINA_BASE/webapps/
+cp iwms/checkwas/jmon/jmon.war $CATALINA_BASE/webapps/
 ```
 
-주소가 `/jmon`이 되므로 3의 `targets.conf`에서 이 대상에 `wascheck_context = /jmon`을 적습니다. 호출 제한은 Tomcat의 JVM 옵션에 `-Diwms.allow=192.0.2.5`를 더합니다.
+war 이름이 컨텍스트 경로가 되므로 `targets.conf`의 이 대상에 `wascheck_context = /jmon`을 적습니다. 호출 제한은 Tomcat의 JVM 옵션에 `-Diwms.allow=192.0.2.5`를 더합니다.
 
 **그 밖의 WAS**
 
-제품에 맞는 `wasCheck.jsp`를 컨텍스트 경로가 `/checkwas`인 웹 애플리케이션에 넣어 배포합니다. 이미 운영 중인 애플리케이션에 넣어도 됩니다. 그때는 `targets.conf`의 대상에 `wascheck_context = /<그 애플리케이션의 경로>`를 적습니다.
+같은 방법입니다. 그 제품용 `wasCheck.jsp`를 웹 애플리케이션 하나에 넣어 배포합니다. 새 애플리케이션을 만들어도 되고 운영 중인 애플리케이션에 넣어도 됩니다.
 
 **확인**
 
@@ -110,7 +145,7 @@ curl -d 'display=simple' http://192.0.2.11:8080/checkwas/wasCheck.jsp    # jmon�
  memory:3549/3641  thread:1/200 pool:jdbc/appDS:3/10 jdbc/logDS:0/5
 ```
 
-제품별 차이와 주의할 점은 [wascheck/README.md](wascheck/README.md)에 있습니다.
+제품별 `wasCheck.jsp`의 차이와 주의할 점은 [checkwas/README.md](checkwas/README.md)에 있습니다.
 
 ### 2. 웹서버
 
@@ -146,12 +181,13 @@ curl http://192.0.2.20/nginx_status      # Nginx
 
 ### 3. 에이전트
 
-Java 5 이상만 있으면 됩니다. 이 저장소의 파일을 홈 디렉터리에 둡니다.
+Java 5 이상만 있으면 됩니다. 받은 파일을 홈 디렉터리에 둡니다.
 
 ```sh
-mkdir -p /opt/iwms && cd /opt/iwms
-cp <받은 위치>/iwms.jar .
-cp -R <받은 위치>/conf <받은 위치>/bin .
+mkdir -p /opt/iwms
+cp iwms/iwms.jar /opt/iwms/
+cp -R iwms/conf iwms/bin /opt/iwms/
+cd /opt/iwms
 cp conf/targets.conf.example conf/targets.conf
 ```
 
@@ -228,8 +264,8 @@ alarm_command=/opt/iwms/bin/send-alarm.sh    # send-alarm.sh <등급> <메시지
 화면이 필요할 때만 합니다. Java 6 이상과 Tomcat 7 이상이 필요하고, 에이전트와 같은 홈 디렉터리를 읽습니다.
 
 ```sh
-cp conf/users.conf.example /opt/iwms/conf/users.conf    # 로그인 계정을 고칩니다
-cp iwms-dashboard.war $CATALINA_BASE/webapps/ROOT.war   # ROOT 컨텍스트로 배포
+cp /opt/iwms/conf/users.conf.example /opt/iwms/conf/users.conf    # 로그인 계정을 고칩니다
+cp iwms/iwms-dashboard.war $CATALINA_BASE/webapps/ROOT.war   # ROOT 컨텍스트로 배포
 CATALINA_OPTS="-Diwms.home=/opt/iwms" $CATALINA_HOME/bin/catalina.sh start
 ```
 
@@ -271,7 +307,7 @@ java -jar iwms.jar export alarms --days 7 --out alarms.csv
 
 ## 제한 사항
 
-- 실제 서버로 확인한 대상은 Tomcat 7, 8.5, 9, Apache HTTP Server 2.4, Nginx입니다. WebLogic, JBoss, WebSphere, JEUS, LENA, iPlanet은 모의 서버로만 확인했습니다.
+- 실제 서버로 확인한 대상은 Tomcat 7, 8.5, 9, WebLogic 8.1, 9.2, 10.3.6, Apache HTTP Server 2.4, Nginx입니다. WebLogic 6.1과 12.1, JBoss, WebSphere, JEUS, LENA, iPlanet은 모의 서버로만 확인했습니다.
 - `jmon.war`는 Tomcat 전용입니다. 다른 WAS는 `wasCheck.jsp`만 지원합니다.
 - 장애가 이어지면 재확인할 때마다 알람이 다시 나갑니다. URL 감시는 복구 알람이 없습니다.
 - 대시보드는 로그인 세션만 확인하고 HTTPS를 쓰지 않으므로 신뢰할 수 있는 네트워크에서만 씁니다. 계정은 `conf/users.conf`를 고쳐서 관리합니다.
@@ -283,4 +319,4 @@ java -jar iwms.jar export alarms --days 7 --out alarms.csv
 |---|---|---|
 | v1.1.0 | 2026-12-02 | 최초 배포 |
 
-자세한 내용은 [릴리스 노트](RELEASE_NOTES.md)에, `wasCheck.jsp`와 `jmon`의 제품별 설명은 [wascheck/README.md](wascheck/README.md)에 있습니다.
+자세한 내용은 [릴리스 노트](RELEASE_NOTES.md)에, `wasCheck.jsp`와 `jmon`의 제품별 설명은 [checkwas/README.md](checkwas/README.md)에 있습니다.

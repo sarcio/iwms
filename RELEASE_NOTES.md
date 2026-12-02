@@ -13,8 +13,8 @@
   - `status`: 대상별 마지막 점검 결과 표. 종료 코드 0은 모두 정상, 1은 비정상 있음, 2는 결과 없음
   - `export`: 상태, 장애 이력, 알람, 성능, 대상 목록을 CSV나 JSON으로 내보냅니다(`--format`, `--days`, `--group`, `--out`)
 - 대시보드 `iwms-dashboard.war`: 에이전트가 남긴 파일을 읽어 그룹과 제품별 목록, 수치, 최근 장애를 보여주는 웹 화면(Servlet 3.0 컨테이너, Java 6 이상)
-- 감시 대상에 배포하는 `wasCheck.jsp`: WebLogic 6/8/9/12, JBoss 4/5/6, WebSphere, JEUS, Tomcat용. Tomcat 7 이상은 `wascheck/tct9`
-- `jmon.war`(`wascheck/jmon`): JSP를 배포할 수 없는 Tomcat 7 이상에 `wasCheck.jsp` 대신 배포하는 서블릿. `tct9`와 같은 값을 돌려줍니다.
+- 감시 대상에 배포하는 `wasCheck.jsp`: WebLogic 6/8/9/12, JBoss 4/5/6, WebSphere, JEUS, Tomcat용. Tomcat 7 이상은 `checkwas/tomcat`
+- `jmon.war`(`checkwas/jmon`): JSP를 배포할 수 없는 Tomcat 7 이상에 `wasCheck.jsp` 대신 배포하는 서블릿. `tomcat`과 같은 값을 돌려줍니다.
 - 설정 예제(`conf/*.example`), 실행 스크립트(`bin/iwms.sh`), 알람 연동 예시(`examples/alarm/`), 실제 실행 결과 샘플(`samples/`)
 
 ### 동작
@@ -25,5 +25,5 @@
 
 ### Tested
 - JDK 8과 실제 Java 5(Sun JRE 1.5.0_14)에서 종단 테스트 61개: 모의 서버로 정상, 503, 복구, 백업 시간대, 대시보드 조회, 재기동, 사용자 정의 알림 클래스, 스레드와 JDBC 임계치, WebLogic 풀 다운, 관리 콘솔, 내보내기 확인
-- 실제 서버: Tomcat 7.0.109, 8.5, 9.0(`tct9`와 `jmon`으로 힙, 스레드, JDBC 풀, 스레드 상세), Tomcat 9.0.98(임계치 알람, 다운과 복구, 대시보드 각 화면), Apache httpd 2.4.67, Nginx
-- WebLogic, JBoss, WebSphere, JEUS, LENA, iPlanet은 실제 서버로 확인하지 못했습니다.
+- 실제 서버: Tomcat 7.0.109, 8.5, 9.0(`tomcat`과 `jmon`으로 힙, 스레드, JDBC 풀, 스레드 상세), Tomcat 9.0.98(임계치 알람, 다운과 복구, 대시보드 각 화면), WebLogic 8.1 SP6, 9.2 MP3, 10.3.6(힙, 스레드, JDBC 풀, 풀 다운 알람과 복구, 스레드 상세), Apache httpd 2.4.67, Nginx
+- WebLogic 6.1과 12.1, JBoss, WebSphere, JEUS, LENA, iPlanet은 실제 서버로 확인하지 못했습니다.
