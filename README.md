@@ -1,59 +1,195 @@
 # iwms
 
-intensive WAS Monitoring System (v1.1.0)
+Intensive WAS Monitoring System (v1.1.0)
 
-WAS와 웹서버, URL을 주기적으로 확인해 다운과 스레드, JDBC 커넥션 풀 임계치 초과를 알람으로 알리고 성능 수치를 기록하는 감시 도구입니다.
-
-이 저장소는 배포 파일(`iwms.jar`, `iwms-dashboard.war`)과 사용 문서를 제공합니다.
+WAS, 웹서버, URL을 주기적으로 점검해 다운과 임계치 초과를 알람으로 알리고 성능 수치를 기록하는 감시 도구입니다. DB 없이 파일만으로 동작합니다.
 
 ## 목차
 
-- [주요 기능](#주요-기능)
-- [요구사항](#요구사항)
-- [사용법](#사용법)
+- [구성](#구성)
+- [설치 방법](#설치-방법)
 - [실행 옵션](#실행-옵션)
 - [결과](#결과)
 - [제한 사항](#제한-사항)
 - [변경 이력](#변경-이력)
-- [관련 문서](#관련-문서)
 
-## 주요 기능
+## 구성
 
-- WAS(WebLogic, JBoss, WebSphere, Tomcat, LENA, JEUS)의 힙, 요청 스레드, JDBC 커넥션 풀과 웹서버(Apache, IHS, Nginx, iPlanet)의 처리 현황, URL 응답을 주기적으로 확인합니다.
-- 다운, 풀 다운, 스레드와 JDBC, 세션 임계치 초과를 알람으로 알리고, 정상으로 돌아오면 복구 알람을 보냅니다. 백업(작업) 시간대에는 알람을 내지 않습니다.
-- DB 없이 동작합니다. 감시 대상, 상태, 이력을 모두 텍스트 파일로 저장하고 CSV, JSON으로 내보낼 수 있습니다.
-- 알람은 로그에 남기고, 지정한 명령이나 직접 만든 클래스로 외부(SMS, 메신저 등)에 전달합니다.
-- 웹 대시보드에서 그룹과 제품별 현황을 볼 수 있습니다.
-
-## 요구사항
-
-- 에이전트(`iwms.jar`): Java 5 이상 (외부 라이브러리 불필요, 단일 JAR로 실행)
-- 대시보드(`iwms-dashboard.war`): Java 6 이상, Servlet 3.0 컨테이너(Tomcat 7 이상)
-- 감시 대상 WAS에는 `wascheck/`의 `wasCheck.jsp`(JSP를 배포할 수 없는 Tomcat은 `jmon.war`)를 배포해야 하고, 웹서버는 상태 페이지를 켜야 합니다.
-
-## 사용법
-
-홈 디렉터리 하나에 `iwms.jar`와 `conf/`를 둡니다. `logs/`, `out/`, `data/`는 실행하면 생깁니다.
-
-```sh
-mkdir -p /opt/iwms/conf && cd /opt/iwms
-cp conf/targets.conf.example conf/targets.conf    # 감시 대상을 고칩니다
-java -jar iwms.jar list
-
+```mermaid
+flowchart LR
+  subgraph mon["감시 서버 (홈 디렉터리 하나)"]
+    agent["에이전트<br>iwms.jar"]
+    files[("conf/ data/ logs/")]
+    dash["대시보드 (선택)<br>iwms-dashboard.war"]
+    agent -->|"상태, 이력, 성능 기록"| files
+    files -->|"읽기"| dash
+  end
+  subgraph targets["감시 대상"]
+    was["WAS<br>wasCheck.jsp 또는 jmon.war"]
+    web["웹서버<br>상태 페이지"]
+    url["URL"]
+  end
+  agent -->|"HTTP로 주기 점검"| was
+  agent --> web
+  agent --> url
+  dash -.->|"화면의 실시간 수치"| was
+  dash -.-> web
+  agent -->|"알람"| ext["알람 명령 또는 클래스<br>SMS, 메신저 등"]
+  op(["운영자"]) --> dash
 ```
 
-`list`는 읽은 감시 대상을 보여줍니다. 잘못 적은 항목은 이유와 함께 표시하고 건너뜁니다. 대상이 맞으면 감시를 시작합니다.
+설치하는 곳은 두 군데입니다.
+
+- **감시 대상**(WAS, 웹서버): 값을 내주는 페이지를 둡니다. WAS에는 파일을 배포하고, 웹서버는 설정만 켭니다.
+- **감시 서버**: 값을 모으는 에이전트(수집기)를 실행합니다. 화면이 필요하면 대시보드를 추가로 올립니다.
+
+에이전트는 점검, 기록, 알람을 맡고 대시보드는 에이전트가 남긴 파일을 화면으로 보여줍니다. 감시와 알람은 에이전트만으로 되고, 대시보드는 에이전트가 있어야 쓸 수 있습니다.
+
+## 설치 방법
+
+아래 순서대로 합니다. 예시에서 감시 서버의 IP는 `192.0.2.5`, 홈 디렉터리는 `/opt/iwms`입니다.
+
+| 순서 | 설치 위치 | 설치할 것 | 필요 |
+|---|---|---|---|
+| [1](#1-was) | 감시 대상 WAS마다 | `wasCheck.jsp` 또는 `jmon.war` 배포 | WAS를 감시할 때 |
+| [2](#2-웹서버) | 감시 대상 웹서버마다 | 상태 페이지 설정 | 웹서버를 감시할 때 |
+| [3](#3-에이전트) | 감시 서버 | 에이전트 `iwms.jar` | 필수 |
+| [4](#4-대시보드) | 감시 서버의 Tomcat | 대시보드 `iwms-dashboard.war` | 선택 |
+
+URL만 감시한다면 1과 2는 건너뜁니다.
+
+### 1. WAS
+
+WAS 종류에 따라 배포할 파일이 다릅니다.
+
+| WAS | 배포할 파일 |
+|---|---|
+| Tomcat 7 이상, LENA | `wascheck/tct9/wasCheck.jsp` |
+| Tomcat 7 이상인데 JSP를 배포할 수 없음 | `wascheck/jmon/jmon.war` |
+| Tomcat 6 이하 | `wascheck/tct/wasCheck.jsp` |
+| WebLogic 6.1 / 8.1 / 9~11 / 12.1 | `wascheck/wls6`, `wls8`, `wls9`, `wls12`의 `wasCheck.jsp` |
+| JBoss 4 / 5 / 6(EAP 6) | `wascheck/jbs4`, `jbs5`, `jbs6`의 `wasCheck.jsp` |
+| WebSphere | `wascheck/wsp/wasCheck.jsp` |
+| JEUS / JEUS 5 | `wascheck/jus`, `jus5`의 `wasCheck.jsp` |
+
+`jmon.war`는 Tomcat 전용입니다. 다른 WAS에서 JSP를 배포할 수 없으면 지금은 방법이 없습니다.
+
+**Tomcat에 JSP로 배포**
 
 ```sh
-java -jar iwms.jar start
-
+mkdir -p $CATALINA_BASE/webapps/checkwas
+cp wascheck/tct9/wasCheck.jsp $CATALINA_BASE/webapps/checkwas/
 ```
 
-`start`는 포그라운드로 실행되며 `targets.conf`의 모든 대상을 감시합니다. 마지막 점검 결과는 다른 터미널에서 `status`로 봅니다.
+재기동은 필요 없습니다. 호출을 감시 서버로 제한하려면 `$CATALINA_BASE/webapps/checkwas/WEB-INF/web.xml`을 만들어 주소를 적습니다.
+
+```xml
+<web-app>
+  <context-param><param-name>iwms.allow</param-name><param-value>192.0.2.5</param-value></context-param>
+</web-app>
+```
+
+**Tomcat에 jmon으로 배포**(JSP를 쓸 수 없을 때)
 
 ```sh
-java -jar iwms.jar status
+cp wascheck/jmon/jmon.war $CATALINA_BASE/webapps/
+```
 
+주소가 `/jmon`이 되므로 3의 `targets.conf`에서 이 대상에 `wascheck_context = /jmon`을 적습니다. 호출 제한은 Tomcat의 JVM 옵션에 `-Diwms.allow=192.0.2.5`를 더합니다.
+
+**그 밖의 WAS**
+
+제품에 맞는 `wasCheck.jsp`를 컨텍스트 경로가 `/checkwas`인 웹 애플리케이션에 넣어 배포합니다. 이미 운영 중인 애플리케이션에 넣어도 됩니다. 그때는 `targets.conf`의 대상에 `wascheck_context = /<그 애플리케이션의 경로>`를 적습니다.
+
+**확인**
+
+감시 서버에서 호출해 아래처럼 한 줄이 나오면 됩니다.
+
+```sh
+curl -d 'display=simple' http://192.0.2.11:8080/checkwas/wasCheck.jsp    # jmon이면 http://192.0.2.11:8080/jmon/
+ memory:3549/3641  thread:1/200 pool:jdbc/appDS:3/10 jdbc/logDS:0/5
+```
+
+제품별 차이와 주의할 점은 [wascheck/README.md](wascheck/README.md)에 있습니다.
+
+### 2. 웹서버
+
+배포할 파일은 없습니다. 웹서버가 가진 상태 페이지를 켜고 감시 서버에서만 보이게 합니다.
+
+**Apache, IHS** (`httpd.conf`, `mod_status` 모듈이 로드되어 있어야 합니다)
+
+```apache
+<Location "/server-status">
+    SetHandler server-status
+    Require ip 192.0.2.5
+</Location>
+```
+
+**Nginx** (`server` 블록 안)
+
+```nginx
+location /nginx_status {
+    stub_status;
+    allow 192.0.2.5;
+    deny all;
+}
+```
+
+**iPlanet**: 성능 통계 페이지 `/.perf`를 켭니다.
+
+**확인**
+
+```sh
+curl http://192.0.2.10/server-status     # Apache, IHS
+curl http://192.0.2.20/nginx_status      # Nginx
+```
+
+### 3. 에이전트
+
+Java 5 이상만 있으면 됩니다. 이 저장소의 파일을 홈 디렉터리에 둡니다.
+
+```sh
+mkdir -p /opt/iwms && cd /opt/iwms
+cp <받은 위치>/iwms.jar .
+cp -R <받은 위치>/conf <받은 위치>/bin .
+cp conf/targets.conf.example conf/targets.conf
+```
+
+`conf/targets.conf`에 감시 대상을 적습니다. 대상 하나가 절 하나입니다.
+
+```ini
+# 1에서 준비한 WAS
+[was 1]
+mon_group = SALES
+product = Tomcat
+server = ord-was01
+instance = order_11_8080
+ip_address = 192.0.2.11
+port = 8080
+#wascheck_context = /jmon      # jmon.war로 배포한 대상만
+
+# 2에서 준비한 웹서버
+[web 1]
+mon_group = SALES
+product = Apache
+server = ord-web01
+instance = order
+ip_address = 192.0.2.10
+port = 80
+
+# URL
+[url 1]
+mon_group = SALES
+url_name = order-main
+url_addr = http://order.sarc.example.com/health
+```
+
+읽은 대상을 확인하고 실행합니다.
+
+```sh
+bin/iwms.sh list                              # 잘못 적은 항목은 이유와 함께 표시
+nohup bin/iwms.sh start > /dev/null 2>&1 &    # 백그라운드 실행. 실행 로그는 out/에 남습니다
+bin/iwms.sh status                            # 마지막 점검 결과
 ```
 
 ```
@@ -66,138 +202,85 @@ WEB      1  SALES        APA  http://192.0.2.10:80 order         2026-12-01 15:4
 4 target(s), 1 not OK
 ```
 
-홈 디렉터리가 현재 디렉터리가 아니면 `-Diwms.home`으로 지정하거나 `bin/iwms.sh`를 씁니다.
+`bin/iwms.sh`는 `java -Diwms.home=/opt/iwms -jar iwms.jar`와 같습니다. 멈출 때는 프로세스를 종료합니다. `targets.conf`를 고친 뒤에는 에이전트를 다시 실행합니다.
 
-```sh
-java -Diwms.home=/opt/iwms -jar iwms.jar status
+나머지 설정 파일은 필요할 때 `conf/*.example`을 복사해 만듭니다. 키마다 설명이 예제 안에 있습니다.
 
-```
+| 파일 | 내용 | 필요 |
+|---|---|---|
+| `conf/targets.conf` | 감시 대상. `[was <id>]`, `[con <id>]`(관리 콘솔), `[web <id>]`, `[url <id>]` | 필수 |
+| `conf/iwms.conf` | 점검 주기, 타임아웃, 재시도 횟수, 알람 방식 | 없으면 기본값 |
+| `conf/schedule.conf` | 알람을 내지 않을 백업(작업) 시간대 | 선택 |
+| `conf/sms.xml` | 담당자 이름별 전화번호 | 선택 |
 
-### 감시 대상 준비
+**알람을 외부로 보내기**
 
-WAS에는 제품에 맞는 `wascheck/<제품>/wasCheck.jsp`를 `<webapps>/checkwas/wasCheck.jsp`로 배포합니다. 에이전트가 이 페이지를 호출하면 힙, 스레드, JDBC 풀 값이 한 줄로 나옵니다. 제품별 파일은 [wascheck/README.md](wascheck/README.md)에 있습니다.
-
-JSP를 배포할 수 없는 Tomcat(7 이상)에는 같은 값을 돌려주는 서블릿 `wascheck/jmon/jmon.war`를 대신 배포합니다. `checkwas.war`로 이름을 바꿔 배포하면 대상 설정을 바꿀 필요가 없습니다.
-
-```sh
-curl -d 'display=simple' http://192.0.2.11:8080/checkwas/wasCheck.jsp
- memory:3549/3641  thread:1/200 pool:jdbc/appDS:3/10 jdbc/logDS:0/5
-
-```
-
-웹서버는 상태 페이지를 켭니다. Apache와 IHS는 `mod_status`의 `/server-status`, Nginx는 `stub_status`를 `/nginx_status`에, iPlanet은 `/.perf`입니다. 이 페이지들은 내부 정보를 보여주므로 감시 서버와 대시보드 서버의 IP에서만 접근되게 제한해야 합니다.
-
-### 설정 파일
-
-| 파일 | 내용 |
-|---|---|
-| `conf/targets.conf` | 감시 대상(필수). `[was <id>]`, `[con <id>]`, `[web <id>]`, `[url <id>]` 절마다 하나 |
-| `conf/iwms.conf` | 점검 주기, 타임아웃, 재시도 횟수, 알람 등급과 알림 방식. 없으면 기본값 |
-| `conf/schedule.conf` | 백업(작업) 시간대. 그 시간에는 알람을 내지 않고 이력만 남깁니다 |
-| `conf/sms.xml` | 담당자 이름별 전화번호 |
-| `conf/users.conf` | 대시보드 계정 |
-
-`conf/*.example`에 키마다 설명이 있습니다. 예제의 그룹, 서버, 담당자는 가상의 회사 "sarc"(영업본부 `SALES`, 물류본부 `LOGIS`, 경영지원본부 `MGMT`)를 기준으로 적혀 있습니다.
-
-### 알람 보내기
-
-알람은 항상 `logs/alarm/alarm.log.<날짜>`에 남습니다. 외부로 보내려면 `conf/iwms.conf`에 명령을 지정합니다. 등급(0 복구, 1 정보, 2 경미, 3 주요, 4 심각)과 메시지가 인자로 붙습니다.
+알람은 항상 `logs/alarm/alarm.log.<날짜>`에 남습니다. SMS나 메신저로 보내려면 `conf/iwms.conf`에 실행할 명령을 적습니다.
 
 ```sh
 alarm_command=/opt/iwms/bin/send-alarm.sh    # send-alarm.sh <등급> <메시지> [-phone=<번호>]
-
 ```
 
-명령 대신 `iwms.alarm.AlarmNotifier`를 구현한 클래스를 `alarm_notifier`에 지정할 수도 있습니다. 두 방식의 예시가 `examples/alarm/`에 있습니다.
+등급은 0 복구, 1 정보, 2 경미, 3 주요, 4 심각입니다. 명령 대신 `iwms.alarm.AlarmNotifier`를 구현한 클래스를 `alarm_notifier`에 적을 수도 있습니다. 두 방식의 예시가 `examples/alarm/`에 있습니다.
 
-### 웹으로 보기
+### 4. 대시보드
 
-대시보드는 에이전트와 같은 홈 디렉터리를 읽습니다. Tomcat에는 ROOT 컨텍스트로 배포합니다.
+화면이 필요할 때만 합니다. Java 6 이상과 Tomcat 7 이상이 필요하고, 에이전트와 같은 홈 디렉터리를 읽습니다.
 
 ```sh
-cp conf/users.conf.example /opt/iwms/conf/users.conf    # 계정을 고칩니다
-cp iwms-dashboard.war $CATALINA_BASE/webapps/ROOT.war
+cp conf/users.conf.example /opt/iwms/conf/users.conf    # 로그인 계정을 고칩니다
+cp iwms-dashboard.war $CATALINA_BASE/webapps/ROOT.war   # ROOT 컨텍스트로 배포
 CATALINA_OPTS="-Diwms.home=/opt/iwms" $CATALINA_HOME/bin/catalina.sh start
-
 ```
 
-로그인한 뒤 그룹과 제품을 고르면 인스턴스 목록과 수치(응답시간, 힙, 스레드, JDBC)가 나옵니다. 수치는 화면이 각 서버의 `wasCheck.jsp`와 상태 페이지를 직접 불러 보여주므로 대시보드 서버에서도 감시 대상에 접근할 수 있어야 합니다. 로그인 세션만 확인하고 HTTPS를 쓰지 않으므로 신뢰할 수 있는 네트워크에서 사용해야 합니다.
-
-### 내보내기
-
-저장된 데이터를 CSV나 JSON으로 내보냅니다.
-
-```sh
-java -jar iwms.jar export status --format json
-java -jar iwms.jar export alarms --days 7 --out alarms.csv
-
-```
+브라우저로 접속해 로그인하고 그룹과 제품을 고르면 인스턴스 목록과 수치가 나옵니다. 화면의 실시간 수치는 대시보드가 각 대상을 직접 호출해 얻으므로, 1과 2에서 호출을 제한했다면 대시보드 서버의 IP도 허용해야 합니다.
 
 ## 실행 옵션
 
 | 명령 | 설명 |
 |---|---|
-| `-h`, `--help` | 도움말 |
-| `-v`, `--version` | 버전 출력 |
 | `start` | `targets.conf`의 모든 대상 감시 |
 | `was <제품> <그룹>` | 한 제품, 한 그룹의 WAS만 감시. 제품: `WLS` `JBS` `WSP` `TCT` `LNA` `JUS`, 관리 콘솔은 `CON` |
 | `web <제품> <그룹>` | 한 제품, 한 그룹의 웹서버만 감시. 제품: `APA` `NGX` `IPL` |
 | `url <그룹>` | 한 그룹의 URL만 감시 |
 | `list` | 읽은 감시 대상 목록 |
-| `status [그룹]` | 대상별 마지막 점검 결과 |
-| `export <종류>` | 데이터를 CSV나 JSON으로 내보내기. 종류: `status` `events` `alarms` `perf` `targets` |
-| `console` | 알람, 점검, 성능, 스냅샷 로그를 보는 대화형 콘솔 |
+| `status [그룹]` | 대상별 마지막 점검 결과. 종료 코드 0은 모두 정상, 1은 비정상 있음, 2는 아직 결과 없음 |
+| `export <종류>` | `status` `events` `alarms` `perf` `targets`를 CSV나 JSON으로 내보내기 |
+| `console` | 알람, 점검, 성능 로그를 보는 대화형 콘솔 |
+| `-v`, `-h` | 버전, 도움말 |
 
-`export`의 옵션은 아래와 같습니다.
+`export` 옵션: `--format csv|json`(기본 csv), `--days N`(오늘을 1로 하는 일수), `--group <그룹>`, `--out <파일>`
 
-| 옵션 | 설명 |
-|---|---|
-| `--format` | `csv`(기본) 또는 `json` |
-| `--days` | 오늘을 1로 하는 일수 (기본 1). `events`, `alarms`, `perf`에 적용 |
-| `--group` | 이 그룹만 |
-| `--out` | 저장할 파일 (기본: 표준 출력) |
-
-### 종료 코드
-
-| 코드 | 의미 |
-|---|---|
-| 0 | 정상. `status`는 모든 대상이 정상 |
-| 1 | 잘못된 명령이나 옵션, 감시 대상 없음. `status`는 비정상 대상 있음 |
-| 2 | `status`에서 아직 점검 결과가 없음 |
+```sh
+java -jar iwms.jar export status --format json
+java -jar iwms.jar export alarms --days 7 --out alarms.csv
+```
 
 ## 결과
 
-- `data/status/<유형>/<id>.status`: 대상별 마지막 점검 결과 (줄마다 `키=값`, UTF-8)
-- `logs/alarm/alarm.log.<날짜>`: 알람 (`시각^등급^메시지[^전화번호]`)
-- `logs/error/error.log.<날짜>`: 알람, 임계치, 백업 시간대 이력 (`시각^종류^유형^id^ip^port^상태^누적횟수^부가정보`)
-- `logs/check/check.log.<날짜>`: 점검 실패 원인
-- `logs/perf/<연월>/<제품>/<그룹>/<대상>/`: 성능 수치 (점검마다 한 줄)
-- `logs/thrd/`, `logs/snap/`, `out/`: 스레드 상세, 재기동 때 이어받는 상태, 실행 로그
-- `data/ds/<id>.list`: WebLogic 인스턴스에서 발견한 JDBC 커넥션 풀
+| 위치 | 내용 |
+|---|---|
+| `data/status/<유형>/<id>.status` | 대상별 마지막 점검 결과(줄마다 `키=값`) |
+| `logs/alarm/alarm.log.<날짜>` | 알람(`시각^등급^메시지[^전화번호]`) |
+| `logs/error/error.log.<날짜>` | 알람, 임계치, 백업 시간대 이력 |
+| `logs/check/check.log.<날짜>` | 점검 실패 원인 |
+| `logs/perf/<연월>/<제품>/<그룹>/<대상>/` | 성능 수치(점검마다 한 줄) |
+| `logs/thrd/` | 스레드가 임계치에 이르렀을 때 처리 중이던 요청 |
 
-실제 실행 결과의 예가 `samples/`에 있습니다.
+모두 텍스트 파일입니다. 실제 실행 결과의 예가 `samples/`에 있습니다.
 
 ## 제한 사항
 
-- 실제 서버로 확인한 대상은 Tomcat 7, 8.5, 9, Apache HTTP Server 2.4, Nginx입니다. WebLogic, JBoss, WebSphere, JEUS, LENA, iPlanet은 모의 서버로만 확인했고, 해당 제품용 `wasCheck.jsp`는 실제 서버에서 실행해 보지 못했습니다.
-- 장애가 이어지면 재확인할 때마다 알람이 다시 나갑니다. URL 감시는 재시도와 복구 알람 없이 실패할 때마다 알람을 냅니다.
-- 알람과 상태에는 한글 문구(`접속불가`, `임계초과` 등)를 씁니다. 알람, 점검, 성능 로그는 JVM 기본 문자셋으로 씁니다.
-- 이력 로그는 `^`로 구분하며 메시지 안의 `^`는 따로 처리하지 않습니다. 다른 도구로 넘길 때는 `export`를 씁니다.
-- 감시 대상마다 스레드 하나를 씁니다.
-- 대시보드에는 사용자 등록 화면이 없습니다. 계정은 `conf/users.conf`를 고쳐서 관리합니다.
-- 대시보드는 로그인 세션만 확인하고 HTTPS, CSRF 방어가 없습니다. 화면에서 서버의 `wasCheck.jsp`를 부를 때 콘솔 계정이 주소에 실립니다.
+- 실제 서버로 확인한 대상은 Tomcat 7, 8.5, 9, Apache HTTP Server 2.4, Nginx입니다. WebLogic, JBoss, WebSphere, JEUS, LENA, iPlanet은 모의 서버로만 확인했습니다.
+- `jmon.war`는 Tomcat 전용입니다. 다른 WAS는 `wasCheck.jsp`만 지원합니다.
+- 장애가 이어지면 재확인할 때마다 알람이 다시 나갑니다. URL 감시는 복구 알람이 없습니다.
+- 대시보드는 로그인 세션만 확인하고 HTTPS를 쓰지 않으므로 신뢰할 수 있는 네트워크에서만 씁니다. 계정은 `conf/users.conf`를 고쳐서 관리합니다.
+- 로그는 `^`로 구분하며 메시지 안의 `^`는 따로 처리하지 않습니다. 다른 도구로 넘길 때는 `export`를 씁니다.
 
 ## 변경 이력
 
 | 버전 | 날짜 | 내용 |
 |---|---|---|
-| v1.1.0 | 2026-12-02 | 최초 배포. 에이전트, 대시보드, 제품별 `wasCheck.jsp`와 Tomcat용 `jmon.war`, 알림 인터페이스, CSV와 JSON 내보내기 |
+| v1.1.0 | 2026-12-02 | 최초 배포 |
 
-변경 내역은 [RELEASE_NOTES.md](RELEASE_NOTES.md)에 있습니다. 각 버전의 배포 파일은 버전별 태그에서 받을 수 있습니다.
-
-## 관련 문서
-
-- [배포 파일](https://github.com/sarcio/iwms): `iwms.jar`, `iwms-dashboard.war`
-- [소스 저장소](https://github.com/sarcio/iwms-src)
-- [릴리스 노트](RELEASE_NOTES.md)
-- [wasCheck.jsp와 jmon 목록](wascheck/README.md)
+자세한 내용은 [릴리스 노트](RELEASE_NOTES.md)에, `wasCheck.jsp`와 `jmon`의 제품별 설명은 [wascheck/README.md](wascheck/README.md)에 있습니다.
