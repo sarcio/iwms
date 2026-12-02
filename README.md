@@ -29,7 +29,7 @@ WAS와 웹서버, URL을 주기적으로 확인해 다운과 스레드, JDBC 커
 
 - 에이전트(`iwms.jar`): Java 5 이상 (외부 라이브러리 불필요, 단일 JAR로 실행)
 - 대시보드(`iwms-dashboard.war`): Java 6 이상, Servlet 3.0 컨테이너(Tomcat 7 이상)
-- 감시 대상 WAS에는 `wascheck/`의 `wasCheck.jsp`를 배포해야 하고, 웹서버는 상태 페이지를 켜야 합니다.
+- 감시 대상 WAS에는 `wascheck/`의 `wasCheck.jsp`(JSP를 배포할 수 없는 Tomcat은 `jmon.war`)를 배포해야 하고, 웹서버는 상태 페이지를 켜야 합니다.
 
 ## 사용법
 
@@ -76,6 +76,8 @@ java -Diwms.home=/opt/iwms -jar iwms.jar status
 ### 감시 대상 준비
 
 WAS에는 제품에 맞는 `wascheck/<제품>/wasCheck.jsp`를 `<webapps>/checkwas/wasCheck.jsp`로 배포합니다. 에이전트가 이 페이지를 호출하면 힙, 스레드, JDBC 풀 값이 한 줄로 나옵니다. 제품별 파일은 [wascheck/README.md](wascheck/README.md)에 있습니다.
+
+JSP를 배포할 수 없는 Tomcat(7 이상)에는 같은 값을 돌려주는 서블릿 `wascheck/jmon/jmon.war`를 대신 배포합니다. `checkwas.war`로 이름을 바꿔 배포하면 대상 설정을 바꿀 필요가 없습니다.
 
 ```sh
 curl -d 'display=simple' http://192.0.2.11:8080/checkwas/wasCheck.jsp
@@ -177,7 +179,7 @@ java -jar iwms.jar export alarms --days 7 --out alarms.csv
 
 ## 제한 사항
 
-- 실제 서버로 확인한 대상은 Tomcat 9, Apache HTTP Server 2.4, Nginx입니다. WebLogic, JBoss, WebSphere, JEUS, LENA, iPlanet은 모의 서버로만 확인했고, 해당 제품용 `wasCheck.jsp`는 2012~2016년에 쓰던 것을 그대로 담았습니다.
+- 실제 서버로 확인한 대상은 Tomcat 7, 8.5, 9, Apache HTTP Server 2.4, Nginx입니다. WebLogic, JBoss, WebSphere, JEUS, LENA, iPlanet은 모의 서버로만 확인했고, 해당 제품용 `wasCheck.jsp`는 실제 서버에서 실행해 보지 못했습니다.
 - 장애가 이어지면 재확인할 때마다 알람이 다시 나갑니다. URL 감시는 재시도와 복구 알람 없이 실패할 때마다 알람을 냅니다.
 - 알람과 상태에는 한글 문구(`접속불가`, `임계초과` 등)를 씁니다. 알람, 점검, 성능 로그는 JVM 기본 문자셋으로 씁니다.
 - 이력 로그는 `^`로 구분하며 메시지 안의 `^`는 따로 처리하지 않습니다. 다른 도구로 넘길 때는 `export`를 씁니다.
@@ -189,7 +191,7 @@ java -jar iwms.jar export alarms --days 7 --out alarms.csv
 
 | 버전 | 날짜 | 내용 |
 |---|---|---|
-| v1.1.0 | 2026-12-01 | 최초 배포. DB 없이 파일만으로 동작, 알림 인터페이스, 제품별 `wasCheck.jsp`, CSV와 JSON 내보내기 |
+| v1.1.0 | 2026-12-02 | 최초 배포. 에이전트, 대시보드, 제품별 `wasCheck.jsp`와 Tomcat용 `jmon.war`, 알림 인터페이스, CSV와 JSON 내보내기 |
 
 변경 내역은 [RELEASE_NOTES.md](RELEASE_NOTES.md)에 있습니다. 각 버전의 배포 파일은 버전별 태그에서 받을 수 있습니다.
 
@@ -198,4 +200,4 @@ java -jar iwms.jar export alarms --days 7 --out alarms.csv
 - [배포 파일](https://github.com/sarcio/iwms): `iwms.jar`, `iwms-dashboard.war`
 - [소스 저장소](https://github.com/sarcio/iwms-src)
 - [릴리스 노트](RELEASE_NOTES.md)
-- [wasCheck.jsp 목록](wascheck/README.md)
+- [wasCheck.jsp와 jmon 목록](wascheck/README.md)
