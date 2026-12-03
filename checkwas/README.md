@@ -5,16 +5,16 @@
 
 | 폴더 | 대상 | 버전 | 실제 서버 확인 |
 |---|---|---|---|
-| `tomcat` | Tomcat 7 이상, LENA | 1.31 | Tomcat 7.0.109, 8.5, 9.0, 9.0.124 |
-| `jmon` | Tomcat 7 이상(JSP를 배포할 수 없는 서버) | 1.31 | Tomcat 7.0.109, 8.5, 9.0, 9.0.124 |
+| `tomcat` | Tomcat 7 이상, LENA | 1.32 | Tomcat 7.0.109, 8.5, 9.0, 9.0.124 |
+| `jmon` | Tomcat 7 이상(JSP를 배포할 수 없는 서버) | 1.32 | Tomcat 7.0.109, 8.5, 9.0, 9.0.124 |
 | `tomcat6` | Tomcat 6 이하 | 1.22 | Tomcat 9.0 |
 | `weblogic6` | WebLogic 6.1 | 1.11 | 확인하지 못함 |
 | `weblogic8` | WebLogic 8.1 | 1.12 | WebLogic 8.1 SP6 |
 | `weblogic9-11` | WebLogic 9, 10, 11 | 1.22 | WebLogic 9.2 MP3, 10.3.6 |
 | `weblogic12` | WebLogic 12.1 | 1.33 | 확인하지 못함 |
-| `jboss` | JBoss AS 4.2~7.1, EAP 4.3~6.x | 1.40 | JBoss AS 4.2.2, 5.1.0, 6.1.0, 7.1.0, EAP 4.3.0 CP09, 6.1.0, 6.2.0 |
-| `websphere` | WebSphere 8.5, 9.0 | 1.30 | WebSphere 8.5.5.31, 9.0.5.29 |
-| `jeus` | JEUS 5, 6 | 1.30 | JEUS 5.0 Fix#27, 6.0 Fix#5 |
+| `jboss` | JBoss AS 4.2~7.1, EAP 4.3~6.x | 1.41 | JBoss AS 4.2.2, 5.1.0, 6.1.0, 7.1.0, EAP 4.3.0 CP09, 6.1.0, 6.2.0 |
+| `websphere` | WebSphere 8.5, 9.0 | 1.31 | WebSphere 8.5.5.31, 9.0.5.29 |
+| `jeus` | JEUS 5, 6 | 1.31 | JEUS 5.0 Fix#27, 6.0 Fix#5 |
 
 - `tomcat6`은 요청 스레드가 아니라 JVM 전체 스레드를 세고 JDBC 풀 정보가 없습니다.
 - "확인하지 못함"인 페이지는 해당 WAS에서 실행해 보지 못했고, 에이전트 쪽 처리만 모의 서버로 확인했습니다. 쓰기 전에 아래 "주의할 점"을 보십시오.
@@ -33,7 +33,8 @@
 - `conf/context.xml`에 리소스를 두면 앱마다 같은 이름의 풀이 따로 생깁니다. 이렇게 이름이 겹치는 풀은 `jdbc/ordDS@order`처럼 앱 이름을 붙입니다(루트 앱은 `@ROOT`).
 - `display=THREAD`는 처리 중인 요청의 스레드 이름, 메서드와 URI, 경과 시간, 호출 주소를 냅니다. 쿼리 문자열은 내지 않습니다.
 - 호출을 허용할 주소를 `WEB-INF/web.xml`의 컨텍스트 파라미터 `iwms.allow`에 쉼표로 적으면 그 밖의 주소는 403으로 거부합니다.
-  끝이 `.`이나 `:`인 항목은 접두어입니다(`192.0.2.`). 적지 않으면 누구나 호출할 수 있습니다.
+  끝이 `.`이나 `:`인 항목은 접두어입니다(`192.0.2.`). 적지 않으면 같은 서버(루프백)에서만 호출할 수 있으므로 감시 서버와 대시보드 서버의 주소를 꼭 적습니다.
+  누구에게나 열려면 `*`를 적습니다. 거부할 때는 403과 함께 `iwms.allow`를 적으라는 문구를 돌려줍니다.
   ```xml
   <context-param><param-name>iwms.allow</param-name><param-value>192.0.2.5,192.0.2.6</param-value></context-param>
   ```
@@ -98,7 +99,7 @@ JSP 컴파일을 막아 두었거나 컴파일된 클래스만 반입할 수 있
 | `weblogic6`, `weblogic12` | 두 번째 이후 풀의 점검 쿼리가 실패하면 정상으로 응답해 풀 다운을 알리지 못합니다. 결과가 0행인 풀도 정상으로 봅니다 |
 | `tomcat6` | 요청 스레드가 아니라 JVM 전체 스레드를 셉니다. 풀 정보가 없습니다 |
 | `tomcat`, `jmon`, `jeus`, `jboss`, `websphere`를 뺀 전체 | 호출 주소 제한이 없습니다. `display=INFO`는 시스템 속성을, `ALL`은 모든 스레드의 스택과 처리 중인 요청의 주소를 보여줍니다. 웹 서버나 WAS 설정으로 호출 주소를 제한하십시오 |
-| `weblogic*`, `jeus`, `websphere` | 관리 콘솔 계정을 요청 파라미터(`console_id`, `console_pw`)로 받습니다. 대시보드 화면은 이 값을 주소에 실어 보내므로 WAS 접근 로그에 남습니다 |
+| `weblogic*`, `jeus`, `websphere` | 관리 콘솔 계정을 요청 파라미터(`console_id`, `console_pw`)로 받습니다. 에이전트와 대시보드는 POST 본문으로 보내 WAS 접근 로그에 남지 않지만, 프로브는 GET 주소로 받아도 응답합니다 |
 | `tomcat`, `jmon`, `jeus`, `jboss`, `websphere`를 뺀 전체 | 호출될 때마다 WAS 표준 출력에 한 줄씩 기록합니다 |
 
 - 내부 정보를 보여주는 페이지이므로 감시 서버와 대시보드 서버의 IP에서만 접근되게 제한하십시오.

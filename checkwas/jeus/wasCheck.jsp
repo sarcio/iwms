@@ -64,13 +64,16 @@
 	}
 %>
 <%
-	// Optional access restriction: the addresses allowed to call this page, separated by commas, in the
-	// context parameter iwms.allow of WEB-INF/web.xml (or as -Diwms.allow=... of the JVM). An entry ending
-	// with a dot or a colon is a prefix ("192.0.2." allows 192.0.2.x). Not set: everyone may call it.
+	// Access restriction: the addresses allowed to call this page, separated by commas, in the context
+	// parameter iwms.allow of WEB-INF/web.xml (or as -Diwms.allow=... of the JVM). An entry ending with a dot or
+	// a colon is a prefix ("192.0.2." allows 192.0.2.x) and "*" allows everyone. Not set: only this host itself,
+	// because the page shows the requests in progress and the addresses of their clients.
 	String allow = application.getInitParameter("iwms.allow");
 	if ( allow == null || allow.trim().length() == 0 )
 		allow = System.getProperty("iwms.allow");
-	if ( allow != null && allow.trim().length() > 0 ) {
+	if ( allow == null || allow.trim().length() == 0 )
+		allow = "127.,::1,0:0:0:0:0:0:0:1";
+	if ( !allow.trim().equals("*") ) {
 		String client = request.getRemoteAddr();
 		boolean allowed = false;
 		String[] entries = allow.split(",");
@@ -82,7 +85,7 @@
 				allowed = true;
 		}
 		if ( !allowed ) {
-			response.sendError(403);
+			response.sendError(403, "not in iwms.allow: put the address of the i-WMS server in the context parameter iwms.allow");
 			return;
 		}
 	}
@@ -234,7 +237,7 @@
 %>
 <html>
 <head>
-<title>for JEUS 5, 6 Server (Last Update: 2026/12/02, Version 1.30)</title>
+<title>for JEUS 5, 6 Server (Last Update: 2026/12/03, Version 1.31)</title>
 </head>
 <body>
 <%

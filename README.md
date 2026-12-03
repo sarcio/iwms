@@ -1,6 +1,6 @@
 # iwms
 
-Intensive WAS Monitoring System (v1.1.0)
+Intensive WAS Monitoring System (v1.1.1)
 
 WAS, 웹서버, URL을 주기적으로 점검해 다운과 임계치 초과를 알람으로 알리고 성능 수치를 기록하는 감시 도구입니다. DB 없이 파일만으로 동작합니다.
 
@@ -113,7 +113,7 @@ mkdir -p $CATALINA_BASE/webapps/checkwas
 cp iwms/checkwas/tomcat/wasCheck.jsp $CATALINA_BASE/webapps/checkwas/
 ```
 
-재기동은 필요 없습니다. 호출을 감시 서버로 제한하려면 `$CATALINA_BASE/webapps/checkwas/WEB-INF/web.xml`을 만들어 주소를 적습니다.
+재기동은 필요 없습니다. 이어서 `$CATALINA_BASE/webapps/checkwas/WEB-INF/web.xml`을 만들어 감시 서버(와 대시보드 서버)의 주소를 적습니다. 적지 않으면 같은 서버에서 부를 때만 응답하므로 에이전트가 403을 받습니다.
 
 ```xml
 <web-app>
@@ -127,7 +127,7 @@ cp iwms/checkwas/tomcat/wasCheck.jsp $CATALINA_BASE/webapps/checkwas/
 cp iwms/checkwas/jmon/jmon.war $CATALINA_BASE/webapps/
 ```
 
-war 이름이 컨텍스트 경로가 되므로 `targets.conf`의 이 대상에 `wascheck_context = /jmon`을 적습니다. 호출 제한은 Tomcat의 JVM 옵션에 `-Diwms.allow=192.0.2.5`를 더합니다.
+war 이름이 컨텍스트 경로가 되므로 `targets.conf`의 이 대상에 `wascheck_context = /jmon`을 적습니다. 감시 서버의 주소는 Tomcat의 JVM 옵션에 `-Diwms.allow=192.0.2.5`로 더합니다(적지 않으면 같은 서버에서만 응답합니다).
 
 **그 밖의 WAS**
 
@@ -269,13 +269,13 @@ alarm_command=/opt/iwms/bin/send-alarm.sh    # send-alarm.sh <등급> <메시지
 
 ```sh
 cp /opt/iwms/conf/users.conf.example /opt/iwms/conf/users.conf    # 로그인 계정을 고칩니다
-printf '%s' '새 비밀번호' | shasum -a 256                          # password = sha256:<결과>로 적습니다
+java -jar /opt/iwms/iwms.jar passwd                                  # 비밀번호를 두 번 입력하면 password = ... 줄이 나옵니다
 java -jar iwms/iwms-dashboard.war --home /opt/iwms --port 8080      # http://192.0.2.5:8080/
 ```
 
 예제 계정의 비밀번호(`changeme`)는 문서에 공개되어 있어서, 바꾸지 않으면 로그인을 거부합니다.
 
-옵션은 `--port`(기본 8080), `--address`(받을 주소), `--home`, `--work`(작업 폴더, 기본 `<홈>/work/dashboard`)입니다. war를 홈 디렉터리에 두었다면 `/opt/iwms/bin/iwms.sh dashboard --port 8080`도 같습니다.
+옵션은 `--port`(기본 8080), `--address`(받을 주소, 기본 `127.0.0.1`), `--home`, `--work`(작업 폴더, 기본 `<홈>/work/dashboard`)입니다. 기본으로는 이 서버에서만 접속할 수 있습니다. 다른 PC에서 보려면 HTTPS 프록시(Apache, Nginx)를 앞에 두고 프록시만 접속하게 하거나, `--address 0.0.0.0`으로 열되 신뢰할 수 있는 망에서만 씁니다. war를 홈 디렉터리에 두었다면 `/opt/iwms/bin/iwms.sh dashboard --port 8080`도 같습니다.
 
 이미 쓰는 WAS(Tomcat 7 이상, Java 6 이상)가 있으면 같은 파일을 ROOT 컨텍스트로 올려도 됩니다.
 
@@ -325,13 +325,14 @@ java -jar iwms.jar export alarms --days 7 --out alarms.csv
 - 실제 서버로 확인한 대상은 Tomcat 7, 8.5, 9, WebLogic 8.1, 9.2, 10.3.6, JEUS 5, 6, WebSphere 8.5.5, 9.0.5, JBoss AS 4.2, 5.1, 6.1, 7.1, EAP 4.3, 6.1, 6.2, Apache HTTP Server 2.4, Nginx입니다. WebLogic 6.1과 12.1, JBoss 4.0, 4.1, WildFly와 EAP 7 이상, LENA, iPlanet은 모의 서버로만 확인했습니다.
 - `jmon.war`는 Tomcat 전용입니다. 다른 WAS는 `wasCheck.jsp`만 지원합니다.
 - 장애가 이어지면 재확인할 때마다 알람이 다시 나갑니다. URL 감시는 복구 알람이 없습니다.
-- 대시보드는 로그인 세션만 확인하고 HTTPS를 쓰지 않으므로 신뢰할 수 있는 네트워크에서만 씁니다. 계정은 `conf/users.conf`를 고쳐서 관리합니다.
+- 대시보드는 HTTP만 받습니다. 다른 PC에서 볼 때는 HTTPS 프록시를 앞에 둡니다. 계정은 `conf/users.conf`를 고쳐서 관리하며, 풀 정보 삭제는 관리자(`sysop_yn = Y`)만 할 수 있습니다.
 - 로그는 `^`로 구분하며 메시지 안의 `^`는 따로 처리하지 않습니다. 다른 도구로 넘길 때는 `export`를 씁니다.
 
 ## 변경 이력
 
 | 버전 | 날짜 | 내용 |
 |---|---|---|
+| v1.1.1 | 2026-12-03 | 대시보드 접근 제어 강화, 프로브 기본 차단, 비밀번호 해시 변경 |
 | v1.1.0 | 2026-12-02 | 최초 배포 |
 
 자세한 내용은 [릴리스 노트](RELEASE_NOTES.md)에, `wasCheck.jsp`와 `jmon`의 제품별 설명은 [checkwas/README.md](checkwas/README.md)에 있습니다.
