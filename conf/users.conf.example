@@ -1,7 +1,7 @@
 # Dashboard accounts. Copy to conf/users.conf. One section per user: [user <id>], id is a positive number.
 #
 #   userid      login id (required)
-#   password    the line printed by:  java -jar iwms.jar passwd
+#   password    the line printed by:  java -jar moana.jar passwd
 #               (pbkdf2:<rounds>:<salt>:<hash>, salted). The older forms "sha256:<hex>" and plain text
 #               are still accepted but should be replaced.
 #   username    display name
@@ -17,7 +17,7 @@
 [user 1]
 userid = gildong
 # "changeme". The dashboard refuses this published password, so set your own with
-#   java -jar iwms.jar passwd
+#   java -jar moana.jar passwd
 password = pbkdf2:100000:8a2a220a6754166ed456d8ec18c6b385:5f4a970cabb2a7e3f34f63dc605e85f1a32865fc0fa1ecdc5b883e7f5070c391
 username = 홍길동
 teamname = IT운영팀

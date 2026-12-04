@@ -1,6 +1,6 @@
-# i-WMS monitoring targets. Copy to conf/targets.conf.
+# moana monitoring targets. Copy to conf/targets.conf.
 # One section per target: [was <id>], [con <id>], [web <id>] or [url <id>]. The id is a positive number,
-# unique within was+con, web and url. Check the result with: java -jar iwms.jar list
+# unique within was+con, web and url. Check the result with: java -jar moana.jar list
 #
 # The examples describe a fictional company, sarc:
 #   SALES  영업본부      주문관리 system    ord-was01, ord-was02, ord-web01
@@ -10,7 +10,7 @@
 #
 # Common keys
 #   mon_group     group name (required), here the division. One "was/web/url" process monitors one product of one group.
-#   mon_level     0 to 3 (default 1). Selects the check interval <code>_check_interval_level_<n> of iwms.conf.
+#   mon_level     0 to 3 (default 1). Selects the check interval <code>_check_interval_level_<n> of moana.conf.
 #   product       product name (required): WebLogic, JBoss, WebSphere, Tomcat, LENA, JEUS / Apache, IHS, Nginx, iPlanet
 #   version, server (host name), instance, service_level
 #   system_name_kr, system_code   business system the target belongs to (the System screen of the dashboard).

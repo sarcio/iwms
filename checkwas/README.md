@@ -32,13 +32,13 @@
 - 힙, 포트(`listen_port`)에 해당하는 커넥터의 요청 스레드, JDBC 풀(전역 리소스와 웹앱 리소스, 기본 풀 DBCP2와 tomcat-jdbc 풀 모두)을 JMX로 읽습니다. DB에 쿼리를 보내지 않습니다.
 - `conf/context.xml`에 리소스를 두면 앱마다 같은 이름의 풀이 따로 생깁니다. 이렇게 이름이 겹치는 풀은 `jdbc/ordDS@order`처럼 앱 이름을 붙입니다(루트 앱은 `@ROOT`).
 - `display=THREAD`는 처리 중인 요청의 스레드 이름, 메서드와 URI, 경과 시간, 호출 주소를 냅니다. 쿼리 문자열은 내지 않습니다.
-- 호출을 허용할 주소를 `WEB-INF/web.xml`의 컨텍스트 파라미터 `iwms.allow`에 쉼표로 적으면 그 밖의 주소는 403으로 거부합니다.
+- 호출을 허용할 주소를 `WEB-INF/web.xml`의 컨텍스트 파라미터 `moana.allow`에 쉼표로 적으면 그 밖의 주소는 403으로 거부합니다.
   끝이 `.`이나 `:`인 항목은 접두어입니다(`192.0.2.`). 적지 않으면 같은 서버(루프백)에서만 호출할 수 있으므로 감시 서버와 대시보드 서버의 주소를 꼭 적습니다.
-  누구에게나 열려면 `*`를 적습니다. 거부할 때는 403과 함께 `iwms.allow`를 적으라는 문구를 돌려줍니다.
+  누구에게나 열려면 `*`를 적습니다. 거부할 때는 403과 함께 `moana.allow`를 적으라는 문구를 돌려줍니다.
   ```xml
-  <context-param><param-name>iwms.allow</param-name><param-value>192.0.2.5,192.0.2.6</param-value></context-param>
+  <context-param><param-name>moana.allow</param-name><param-value>192.0.2.5,192.0.2.6</param-value></context-param>
   ```
-- Tomcat 7.0.109, 8.5, 9.0에서 확인한 것: 위 값들, 기본 풀(DBCP, DBCP2)과 tomcat-jdbc 풀에서 커넥션을 잡았을 때 사용 수 증가, 스레드 상세가 에이전트의 `logs/thrd/`에 남는 것, `iwms.allow`의 허용과 거부.
+- Tomcat 7.0.109, 8.5, 9.0에서 확인한 것: 위 값들, 기본 풀(DBCP, DBCP2)과 tomcat-jdbc 풀에서 커넥션을 잡았을 때 사용 수 증가, 스레드 상세가 에이전트의 `logs/thrd/`에 남는 것, `moana.allow`의 허용과 거부.
 
 ## weblogic8, weblogic9-11
 - 호출할 때 `listen_ip`, `listen_port`, `console_id`, `console_pw`가 필요합니다. 에이전트는 대상의 `ip_address`, `port`, `console_id`, `console_pw`를 보냅니다. 페이지가 이 주소로 자기 서버에 접속하므로 WAS 안에서도 같은 주소로 접속되어야 합니다.
@@ -53,7 +53,7 @@
   - JDBC 풀: 컨테이너의 커넥션 풀별 사용 수와 최대 수. JEUS는 처음 조회될 때 풀을 만들므로, 아직 쓰이지 않은 데이터소스는 나오지 않습니다. DB에 쿼리를 보내지 않습니다.
 - 계정이 없거나 로그인에 실패하면 풀을 빼고 스레드는 JVM 전체 스레드 수로 냅니다. 이때도 200으로 응답하고 이유를 WAS 표준 출력에 남깁니다.
 - `display=THREAD`는 처리 중인 요청의 스레드 이름, URI, 경과 시간을 냅니다.
-- 호출 주소 제한(`iwms.allow`)은 `tomcat`과 같습니다.
+- 호출 주소 제한(`moana.allow`)은 `tomcat`과 같습니다.
 - JEUS 5.0 Fix#27, 6.0 Fix#5에서 확인한 것: 힙, 웹 리스너 스레드, 풀 사용 수 증가와 반납, 스레드 상세, 계정이 없거나 틀린 경우, `poolcheck=NO`, 실제 Java 5 에이전트로 수치 기록, JDBC 임계치 이력, `logs/thrd/` 기록. JEUS 7 이상은 확인하지 못했습니다.
 
 ## jboss (JBoss AS 4.2-7.1, EAP 4.3-6.x)
@@ -62,7 +62,7 @@
   - JDBC 풀: 데이터소스별 사용 중인 연결 수와 최대 풀 크기. 이름은 JNDI 이름에서 `java:`와 `jboss/datasources/`를 뺀 것입니다. 함께 설치되는 예제 데이터소스 `DefaultDS`(4-6)와 `ExampleDS`(7, EAP 6)는 뺍니다. DB에 쿼리를 보내지 않습니다.
 - JBoss AS 4-6과 EAP 4, 5는 MBean(`jboss.web`, `jboss.jca`)을 읽습니다. JBoss AS 7과 EAP 6은 이 값을 MBean으로 내주지 않으므로 서버의 JBoss Web 커넥터와 IronJacamar 풀 객체를 직접 읽습니다. 읽지 못하면 JVM 전체 스레드 수만 내고 이유를 서버 로그에 남깁니다.
 - `display=THREAD`는 그 커넥터에서 처리 중인 요청의 스레드 이름, URI, 경과 시간을 냅니다.
-- 호출 주소 제한(`iwms.allow`)은 `tomcat`과 같습니다.
+- 호출 주소 제한(`moana.allow`)은 `tomcat`과 같습니다.
 - JBoss AS 4.2.2, 5.1.0, 6.1.0, 7.1.0, EAP 4.3.0 CP09, 6.1.0, 6.2.0에서 확인한 것: 힙, 커넥터 스레드, 데이터소스 2개의 사용 수 증가와 반납, 포트가 맞지 않을 때 AJP 커넥터, `poolcheck=NO`, 스레드 상세, 에이전트와 대시보드 화면(EAP 6.2). 예전 페이지(`jboss4`, `jboss5`, `jboss6`)는 AJP 커넥터만 세고, EAP 6에서는 풀 최대값 대신 만들어진 연결 수를 냈습니다.
 
 ## websphere (WebSphere 8.5, 9.0)
@@ -72,7 +72,7 @@
   - JDBC 풀: 서버의 데이터소스별 사용 중인 연결 수(풀 크기에서 여유 연결 수를 뺀 값)와 `maxConnections`. 이름은 JNDI 이름입니다. WebSphere는 데이터소스를 처음 조회할 때 풀을 만들므로, 아직 쓰이지 않은 데이터소스는 나오지 않습니다. DB에 쿼리를 보내지 않습니다.
 - 계정이 없거나 로그인에 실패하면 풀을 빼고 스레드는 JVM의 `WebContainer` 스레드 수로 냅니다. 이때도 200으로 응답하고 이유를 `SystemOut.log`에 남깁니다.
 - `display=THREAD`는 지원하지 않습니다. WebSphere는 스레드마다 처리 중인 요청을 MBean으로 보여주지 않습니다.
-- 호출 주소 제한(`iwms.allow`)은 `tomcat`과 같습니다.
+- 호출 주소 제한(`moana.allow`)은 `tomcat`과 같습니다.
 - WebSphere 8.5.5.31, 9.0.5.29(관리 보안 켜짐)에서 확인한 것: 힙, 스레드, 데이터소스 2개의 사용 수 증가와 반납, 아직 쓰지 않은 풀, 계정이 없거나 틀린 경우, `poolcheck=NO`, 실제 Java 5 에이전트로 수치 기록, 스레드와 JDBC 임계치 알람과 복구 알람, 대시보드 화면. WebSphere 8.0 이하와 Liberty는 확인하지 못했습니다.
 
 ## jmon (JSP를 배포할 수 없는 Tomcat)
@@ -88,7 +88,7 @@ JSP 컴파일을 막아 두었거나 컴파일된 클래스만 반입할 수 있
   | `<webapps>/checkwas.war`로 이름을 바꿈 | 바꿀 것 없음(`wasCheck.jsp`와 같은 주소) |
 
   `/wasCheck.jsp`를 서블릿에 직접 매핑해 두어 JSP 없이 응답합니다.
-- 호출 주소 제한: war 안의 `WEB-INF/web.xml`에 `iwms.allow`를 넣거나, war를 고치지 않고 JVM 옵션 `-Diwms.allow=...`로 지정합니다.
+- 호출 주소 제한: war 안의 `WEB-INF/web.xml`에 `moana.allow`를 넣거나, war를 고치지 않고 JVM 옵션 `-Dmoana.allow=...`로 지정합니다.
 
 ## 주의할 점
 실제 서버에서 확인하지 못한 페이지에는 아래 문제가 있습니다. `weblogic8`과 `weblogic9-11`은 같은 문제를 실제 서버에서 재현한 뒤 고쳤습니다.

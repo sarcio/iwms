@@ -1,5 +1,5 @@
-import iwms.alarm.Alarm;
-import iwms.alarm.AlarmNotifier;
+import io.sarc.moana.alarm.Alarm;
+import io.sarc.moana.alarm.AlarmNotifier;
 
 import java.io.FileWriter;
 import java.io.PrintWriter;
@@ -8,16 +8,16 @@ import java.io.PrintWriter;
  * Example AlarmNotifier: the Java way to deliver alarms, instead of alarm_command.
  *
  * <pre>
- * javac -cp iwms.jar -d notifier SampleNotifier.java
- * conf/iwms.conf:   alarm_notifier=SampleNotifier
- * java -Diwms.home=/opt/iwms -cp iwms.jar:notifier iwms.Main start
+ * javac -cp moana.jar -d notifier SampleNotifier.java
+ * conf/moana.conf:   alarm_notifier=SampleNotifier
+ * java -Dmoana.home=/opt/moana -cp moana.jar:notifier io.sarc.moana.Main start
  * </pre>
  *
  * send is called by the thread that monitors the target, possibly by several threads at once:
  * keep it short and thread safe. An exception is written to the instance log and monitoring goes on.
  */
 public class SampleNotifier implements AlarmNotifier {
-	private static final String OUT = System.getProperty("sample.notifier.out", "/tmp/iwms-notifier.out");
+	private static final String OUT = System.getProperty("sample.notifier.out", "/tmp/moana-notifier.out");
 
 	public void send(Alarm alarm) throws Exception {
 		// Info alarms are not forwarded.

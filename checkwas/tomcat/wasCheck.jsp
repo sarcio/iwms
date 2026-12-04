@@ -3,7 +3,7 @@
 <%@ page import="javax.management.*" %>
 <%@ page import="java.util.*" %>
 <%--
-  i-WMS probe for Apache Tomcat 7 or later (written for 1.1.0, checked on Tomcat 7.0, 8.5 and 9.0). Deploy as
+  moana probe for Apache Tomcat 7 or later (written for 1.1.0, checked on Tomcat 7.0, 8.5 and 9.0). Deploy as
   <webapps>/checkwas/wasCheck.jsp. It reads the JDBC pool MBeans of DBCP (Tomcat 7), DBCP2 (Tomcat 8+) and
   tomcat-jdbc.
 
@@ -20,8 +20,8 @@
 
   Otherwise the same figures are shown as a small page.
   Restrict access to the monitoring and dashboard servers: put their addresses in the context parameter
-  iwms.allow of WEB-INF/web.xml, for example
-     <context-param><param-name>iwms.allow</param-name><param-value>192.0.2.5,192.0.2.6</param-value></context-param>
+  moana.allow of WEB-INF/web.xml, for example
+     <context-param><param-name>moana.allow</param-name><param-value>192.0.2.5,192.0.2.6</param-value></context-param>
   (or use a RemoteAddrValve in META-INF/context.xml).
 --%>
 <%!
@@ -39,12 +39,12 @@
 %>
 <%
 	// Access restriction: the addresses allowed to call this page, separated by commas, in the context
-	// parameter iwms.allow of WEB-INF/web.xml (or as -Diwms.allow=... of the JVM). An entry ending with a dot or
+	// parameter moana.allow of WEB-INF/web.xml (or as -Dmoana.allow=... of the JVM). An entry ending with a dot or
 	// a colon is a prefix ("192.0.2." allows 192.0.2.x) and "*" allows everyone. Not set: only this host itself,
 	// because the page shows the requests in progress and the addresses of their clients.
-	String allow = application.getInitParameter("iwms.allow");
+	String allow = application.getInitParameter("moana.allow");
 	if ( allow == null || allow.trim().length() == 0 )
-		allow = System.getProperty("iwms.allow");
+		allow = System.getProperty("moana.allow");
 	if ( allow == null || allow.trim().length() == 0 )
 		allow = "127.,::1,0:0:0:0:0:0:0:1";
 	if ( !allow.trim().equals("*") ) {
@@ -59,7 +59,7 @@
 				allowed = true;
 		}
 		if ( !allowed ) {
-			response.sendError(403, "not in iwms.allow: put the address of the i-WMS server in the context parameter iwms.allow");
+			response.sendError(403, "not in moana.allow: put the address of the moana server in the context parameter moana.allow");
 			return;
 		}
 	}

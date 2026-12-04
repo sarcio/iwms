@@ -373,7 +373,7 @@
                         {
                                 if ( display != null && ( display.indexOf("pool") >= 0 || display.equals("ALL") ) )
                                 {
-					//System.out.println("<i-WMS> DataSource["+i+"] Name="+jdbcConnectionPoolRuntime[i].getName());
+					//System.out.println("<moana> DataSource["+i+"] Name="+jdbcConnectionPoolRuntime[i].getName());
 					sb.append("\n[");
 					sb.append(i);
 					sb.append("] getName=");
@@ -456,7 +456,7 @@
 
                 if ( display.equals("JDBC") ) sb.append("\n");
 
-		//System.out.println("<i-WMS> DataSource Count="+poolCnt);
+		//System.out.println("<moana> DataSource Count="+poolCnt);
 
                 for ( int i=0;i<poolCnt;i++ )
                 {
@@ -469,7 +469,7 @@
                                 sb.append(" = ");
                         }
 
-			//System.out.println("<i-WMS> DataSource["+i+"] Check="+poolName[i]);
+			//System.out.println("<moana> DataSource["+i+"] Check="+poolName[i]);
 
                         Driver myDriver = (Driver)Class.forName("weblogic.jdbc.pool.Driver").newInstance();
                         // 1.22: these belong to one pool; they used to keep the value of the pool before
@@ -531,7 +531,7 @@
                                         // so a failed pool has to end the page with an error (it used to do so by accident, and only for the first pool, with a
                                         // NullPointerException from rs.close())
                                         if ( !display.equals("JDBC") && !"OK".equals(poolSts[i]) )
-                                                throw new ServletException("i-WMS pool check failed: " + poolName[i]);
+                                                throw new ServletException("moana pool check failed: " + poolName[i]);
                                 }
                         }
                         else if ( poolRuntime[i].equals("NotRuntime") )

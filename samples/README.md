@@ -5,7 +5,7 @@
 
 | 파일 | 실제 위치 | 내용 |
 |---|---|---|
-| `status.txt` | `java -jar iwms.jar status` 출력 | 대상별 마지막 점검 결과 |
+| `status.txt` | `java -jar moana.jar status` 출력 | 대상별 마지막 점검 결과 |
 | `alarm.log` | `logs/alarm/alarm.log.<날짜>` | 알람. `시각^등급^메시지`. 등급 3 주요, 4 심각(같은 장애가 누적됨), 1 정보(503은 기본 정보 등급), 0 복구 |
 | `error.log` | `logs/error/error.log.<날짜>` | 알람과 임계치 이력. `시각^종류^유형^id^ip^port^상태^누적횟수^부가정보` |
 | `check.log` | `logs/check/check.log.<날짜>` | 점검 실패 원인 |

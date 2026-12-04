@@ -191,7 +191,7 @@
                 if (isAll) out.print("\n\nJDBCInfo:\n----------------------------");
 
                 poolCnt = jdbcDataSourceRuntime.length;
-                System.out.println("<i-WMS> DataSource Count=" + poolCnt);
+                System.out.println("<moana> DataSource Count=" + poolCnt);
 
                 if (poolCnt > 0 && jdbcDataSourceRuntime != null) {
                         if (isSimple) simple += " pool:";
@@ -275,7 +275,7 @@
                                 out.print("] = ");
                         }
 
-                        //System.out.println("<i-WMS> DataSource[" + inx + "] Check="+ poolName[inx]);
+                        //System.out.println("<moana> DataSource[" + inx + "] Check="+ poolName[inx]);
                         Driver myDriver =
                                 (Driver)Class.forName("weblogic.jdbc.pool.Driver").newInstance();
 

@@ -1,4 +1,4 @@
-# i-WMS settings. Copy to conf/iwms.conf. Every key is optional: the values below are the defaults.
+# moana settings. Copy to conf/moana.conf. Every key is optional: the values below are the defaults.
 # The file is read again when it changes (check intervals and log level apply without a restart).
 
 # Check interval in seconds per product code and monitoring level: <code>_check_interval_level_<0-3>
@@ -26,8 +26,8 @@
 #   alarm_command   a command; the level (0 recover, 1 info, 2 minor, 3 major, 4 critical) and the message
 #                   are appended as two arguments, and "-phone=<numbers>" as a third one when
 #                   is_alarm_send_sms is on
-#   alarm_notifier  the name of a class that implements iwms.alarm.AlarmNotifier (SMS gateway, messenger, ...);
-#                   run with the class on the class path: java -cp iwms.jar:my.jar iwms.Main start
+#   alarm_notifier  the name of a class that implements io.sarc.moana.alarm.AlarmNotifier (SMS gateway, messenger, ...);
+#                   run with the class on the class path: java -cp moana.jar:my.jar io.sarc.moana.Main start
 #                   ("command" and "none" select the built-in behaviours)
 #alarm_command=/usr/local/bin/send-alarm.sh
 #alarm_notifier=com.example.MyNotifier

@@ -2,6 +2,25 @@
 
 버전 번호는 버그 수정이면 끝자리, 기능이나 동작이 바뀌면 가운데 자리를 올립니다.
 
+## v1.1.4 (2026-12-04)
+
+제품 이름을 iwms(i-WMS)에서 moana로 바꿨습니다. 감시 방식과 화면은 그대로이고, 파일, 설정, 패키지 이름과 표시 이름만 바뀌었습니다.
+
+### Changed
+- 파일 이름: `iwms.jar`는 `moana.jar`, `iwms-dashboard.war`는 `moana-dashboard.war`, `bin/iwms.sh`는 `bin/moana.sh`입니다.
+- 설정 이름: `conf/iwms.conf`는 `conf/moana.conf`, 홈 지정은 `-Dmoana.home`(컨텍스트 파라미터 `moana.home`), 프로브의 호출 주소 제한은 `moana.allow`(`-Dmoana.allow`)입니다.
+- `bin/moana.sh`가 읽는 환경 변수는 `MOANA_HOME`, `MOANA_JAR`, `MOANA_WAR`입니다.
+- 패키지는 `io.sarc.moana`입니다. 외부 알림 클래스는 `io.sarc.moana.alarm.AlarmNotifier`를 구현합니다.
+- 시작 로고, 사용법, 로그, 대시보드 안내문, 프로브 메시지의 이름이 moana입니다.
+
+### 올릴 때 할 일
+- 옛 이름은 더 이상 읽지 않습니다. `conf/iwms.conf`를 `conf/moana.conf`로 바꾸고, 실행 옵션의 `-Diwms.home`을 `-Dmoana.home`으로 바꿉니다.
+- `alarm_notifier`에 적은 클래스는 `io.sarc.moana.alarm.AlarmNotifier`로 다시 컴파일합니다.
+- 프로브(`wasCheck.jsp`, `jmon.war`)를 새 파일로 다시 배포하고, `iwms.allow`를 `moana.allow`로 바꿉니다. 옛 프로브가 막은 응답(403)은 `DENIED`가 아니라 `DOWN`으로 보일 수 있습니다.
+
+### Tested
+- 모의 서버 테스트 108개(JDK 8과 실제 Java 5), 대시보드 테스트 43개.
+
 ## v1.1.3 (2026-12-04)
 
 장애 때 "어느 수치가 먼저 변했고 어느 서버부터 봐야 하나"와 "어느 JDBC 풀이 되풀이해 차나"에 답합니다. 에이전트가 이미 남기는 성능 로그와 이력만 읽고, 수집 방식은 바꾸지 않았습니다.
@@ -50,7 +69,7 @@
   WebLogic, JEUS, WebSphere의 콘솔 비밀번호가 화면 주소와 링크에 들어가 페이지 소스와 접근 로그에 남던 문제를 고쳤습니다. 대상이 돌려주는 리디렉션은 따라가지 않습니다.
 - 풀 정보 삭제는 관리자(`sysop_yn = Y`)가 세션 토큰을 담아 POST로 보낼 때만 됩니다. 로그인 없이 GET 한 번으로 지울 수 있었습니다.
 - 시스템 상세 화면의 시스템 이름과 코드, 모든 화면에 들어가는 그룹과 제품 코드, 로그인 화면의 주소 값을 검증하거나 이스케이프합니다(반사형 XSS).
-- 프로브 `tomcat`, `jmon`, `jboss`, `jeus`, `websphere`는 `iwms.allow`가 없으면 같은 서버에서 부를 때만 응답합니다. 예전에는 누구에게나 처리 중인 요청 주소와 접속 IP를 보여줬습니다.
+- 프로브 `tomcat`, `jmon`, `jboss`, `jeus`, `websphere`는 `moana.allow`가 없으면 같은 서버에서 부를 때만 응답합니다. 예전에는 누구에게나 처리 중인 요청 주소와 접속 IP를 보여줬습니다.
   모두 열려면 `*`를 적습니다.
 - 대시보드 계정 비밀번호를 솔트를 쓰는 PBKDF2-HMAC-SHA256(10만 번)으로 저장합니다. `java -jar iwms.jar passwd`가 `users.conf`에 적을 줄을 만듭니다. 예전 형식은 받지만 로그인 때 경고를 남깁니다.
 - 대시보드 단독 실행은 기본으로 `127.0.0.1`에서만 받습니다. 다른 PC에서 볼 때는 HTTPS 프록시를 앞에 둡니다(`--address 0.0.0.0`으로 열 수 있습니다).
@@ -61,12 +80,12 @@
 - 쓰이지 않던 화면 `view_url_check.jsp`, `iWMSViewIHS.jsp`를 지웠습니다.
 
 ### 바꿀 설정
-- 각 WAS의 프로브에 감시 서버(와 대시보드 서버)의 주소를 `iwms.allow`로 적습니다. 적지 않으면 에이전트가 403(`403_권한오류`)을 받습니다.
+- 각 WAS의 프로브에 감시 서버(와 대시보드 서버)의 주소를 `moana.allow`로 적습니다. 적지 않으면 에이전트가 403(`403_권한오류`)을 받습니다.
 - `conf/users.conf`의 비밀번호를 `java -jar iwms.jar passwd`가 만든 줄로 바꿉니다.
 - 대시보드를 다른 PC에서 보려면 HTTPS 프록시를 두거나 `--address`를 지정합니다.
 
 ### Tested
-- 종단 테스트 78개(JDK 8, 실제 Java 5), 대시보드 접근 제어 테스트 35개(`tests/dashboard/run.sh`), Docker Tomcat 9.0 프로브 테스트 13개(`iwms.allow` 기본 차단 포함), PBKDF2 결과를 RFC 테스트 값과 비교.
+- 종단 테스트 78개(JDK 8, 실제 Java 5), 대시보드 접근 제어 테스트 35개(`tests/dashboard/run.sh`), Docker Tomcat 9.0 프로브 테스트 13개(`moana.allow` 기본 차단 포함), PBKDF2 결과를 RFC 테스트 값과 비교.
 
 ## v1.1.0 (2026-12-02)
 
@@ -87,12 +106,12 @@
 
 ### 동작
 - 대시보드는 예제 계정의 공개된 비밀번호(`changeme`)로는 로그인을 거부합니다. `conf/users.conf`에서 바꿔야 합니다.
-- 감시 대상은 `conf/targets.conf`, 백업 시간대는 `conf/schedule.conf`, 대시보드 사용자는 `conf/users.conf`에 적습니다. 설정 파일은 실행 중에 바꿔도 반영됩니다. `targets.conf`는 추가, 삭제, 수정된 대상만 시작, 중지, 재시작하고 나머지는 그대로 두며, `iwms.conf`의 점검 주기는 다음 점검부터 바뀝니다.
+- 감시 대상은 `conf/targets.conf`, 백업 시간대는 `conf/schedule.conf`, 대시보드 사용자는 `conf/users.conf`에 적습니다. 설정 파일은 실행 중에 바꿔도 반영됩니다. `targets.conf`는 추가, 삭제, 수정된 대상만 시작, 중지, 재시작하고 나머지는 그대로 두며, `moana.conf`의 점검 주기는 다음 점검부터 바뀝니다.
 - 마지막 점검 결과는 `data/status/`, 알람과 임계치 이력은 `logs/error/`, 알람은 `logs/alarm/`, 성능 수치는 `logs/perf/`, 스레드 상세는 `logs/thrd/`에 텍스트로 남깁니다.
-- 알람을 외부로 보내려면 `alarm_command`에 실행할 명령을 적거나, `alarm_notifier`에 `iwms.alarm.AlarmNotifier`를 구현한 클래스 이름을 적습니다. 적지 않으면 알람 로그만 남깁니다.
+- 알람을 외부로 보내려면 `alarm_command`에 실행할 명령을 적거나, `alarm_notifier`에 `io.sarc.moana.alarm.AlarmNotifier`를 구현한 클래스 이름을 적습니다. 적지 않으면 알람 로그만 남깁니다.
 - 스레드와 JDBC 풀 사용 수에 대상별 임계치를 걸 수 있고, 백업 시간대 안에서는 알람을 내지 않고 이력만 남깁니다.
 
 ### Tested
-- JDK 8과 실제 Java 5(Sun JRE 1.5.0_14)에서 종단 테스트 77개: 모의 서버로 정상, 503, 복구, 백업 시간대, 대시보드 조회, 재기동, 사용자 정의 알림 클래스, 스레드와 JDBC 임계치(한 점검에서 함께 넘는 경우 포함), URL 404, 실행 중 설정 변경(대상 추가, 삭제, 수정과 iwms.conf), 수집 지연, WebLogic 풀 다운, 관리 콘솔, 내보내기 확인
+- JDK 8과 실제 Java 5(Sun JRE 1.5.0_14)에서 종단 테스트 77개: 모의 서버로 정상, 503, 복구, 백업 시간대, 대시보드 조회, 재기동, 사용자 정의 알림 클래스, 스레드와 JDBC 임계치(한 점검에서 함께 넘는 경우 포함), URL 404, 실행 중 설정 변경(대상 추가, 삭제, 수정과 moana.conf), 수집 지연, WebLogic 풀 다운, 관리 콘솔, 내보내기 확인
 - 실제 서버: Tomcat 7.0.109, 8.5, 9.0(`tomcat`과 `jmon`으로 힙, 스레드, JDBC 풀, 스레드 상세), Tomcat 9.0.98(임계치 알람, 다운과 복구, 대시보드 각 화면), Tomcat 9.0.124(다른 앱과 같은 이름의 풀이 여럿인 서버, 스레드와 JDBC 임계 동시 초과, URL 404, 다운과 복구), 대시보드 단독 실행(Java 8, 17. Java 7에서는 안내 후 종료), WebLogic 8.1 SP6, 9.2 MP3, 10.3.6(힙, 스레드, JDBC 풀, 풀 다운 알람과 복구, 스레드 상세), JEUS 5.0 Fix#27, 6.0 Fix#5(힙, 웹 리스너 스레드, JDBC 풀, 스레드 상세), WebSphere 8.5.5.31, 9.0.5.29(힙, WebContainer 스레드, JDBC 풀, 임계치 알람과 복구), JBoss AS 4.2.2, 5.1.0, 6.1.0, 7.1.0, EAP 4.3.0 CP09, 6.1.0, 6.2.0(힙, 커넥터 스레드, JDBC 풀, 스레드 상세), Apache httpd 2.4.67, Nginx
 - WebLogic 6.1과 12.1, JBoss 4.0, 4.1, WildFly와 EAP 7 이상, WebSphere 8.5 미만, JEUS 7 이상, LENA, iPlanet은 실제 서버로 확인하지 못했습니다.

@@ -319,7 +319,7 @@
                                         // so a failed pool has to end the page with an error (it used to do so by accident, and only for the
                                         // first pool, with a NullPointerException from rs.close())
                                         if ( !display.equals("JDBC") && !"OK".equals(poolSts[i]) )
-                                                throw new ServletException("i-WMS pool check failed: " + poolName[i]);
+                                                throw new ServletException("moana pool check failed: " + poolName[i]);
                                 }
                         }
                         else if ( poolRuntime[i].equals("NotRuntime") )
