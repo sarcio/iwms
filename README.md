@@ -1,6 +1,6 @@
 # iwms
 
-Intensive WAS Monitoring System (v1.1.1)
+Intensive WAS Monitoring System (v1.1.2)
 
 WAS, 웹서버, URL을 주기적으로 점검해 다운과 임계치 초과를 알람으로 알리고 성능 수치를 기록하는 감시 도구입니다. DB 없이 파일만으로 동작합니다.
 
@@ -228,6 +228,7 @@ url_addr = http://order.sarc.example.com/health
 
 ```sh
 bin/iwms.sh list                              # 잘못 적은 항목은 이유와 함께 표시
+bin/iwms.sh check                             # 모든 대상에 한 번씩 물어 응답하는지 확인
 nohup bin/iwms.sh start > /dev/null 2>&1 &    # 백그라운드 실행. 실행 로그는 out/에 남습니다
 bin/iwms.sh status                            # 마지막 점검 결과
 ```
@@ -242,7 +243,18 @@ WEB      1  SALES        APA  http://192.0.2.10:80 order         2026-12-01 15:4
 4 target(s), 1 not OK
 ```
 
-`bin/iwms.sh`는 `java -Diwms.home=/opt/iwms -jar iwms.jar`와 같습니다. 멈출 때는 프로세스를 종료합니다. `targets.conf`를 고친 뒤에는 에이전트를 다시 실행합니다.
+`check`는 에이전트와 같은 요청을 대상마다 한 번 보내고, 응답하지 않으면 이유를 보여줍니다. 기록은 남기지 않으므로 대상을 넣은 뒤 에이전트를 띄우기 전에 돌려 봅니다.
+
+```
+TYPE    ID  GROUP        CODE TARGET                             RESULT
+was      1  SALES        TCT  192.0.2.11:8080 order_11           OK  probe 1.32, memory:840/869 thread:1/200
+was      2  SALES        TCT  192.0.2.12:8080 order_21           DENIED  http://192.0.2.12:8080/checkwas/wasCheck.jsp answered 403: the probe refuses this host, put its address in iwms.allow of the probe
+was      3  SALES        TCT  192.0.2.13:8080 order_31           NOPROBE  http://192.0.2.13:8080/checkwas/wasCheck.jsp answered 404: the server is up, the probe is not there (deploy checkwas there, or fix wascheck_context)
+
+3 target(s), 2 not answering as expected
+```
+
+`bin/iwms.sh`는 `java -Diwms.home=/opt/iwms -jar iwms.jar`와 같습니다. 멈출 때는 프로세스를 종료합니다. `targets.conf`와 `iwms.conf`는 실행 중에 고쳐도 5초 안에 반영됩니다.
 
 나머지 설정 파일은 필요할 때 `conf/*.example`을 복사해 만듭니다. 키마다 설명이 예제 안에 있습니다.
 
@@ -284,7 +296,7 @@ cp iwms/iwms-dashboard.war $CATALINA_BASE/webapps/ROOT.war
 CATALINA_OPTS="-Diwms.home=/opt/iwms" $CATALINA_HOME/bin/catalina.sh start
 ```
 
-브라우저로 접속해 로그인하고 그룹과 제품을 고르면 인스턴스 목록과 수치가 나옵니다. 목록의 Last Status는 에이전트의 마지막 점검 결과로, `OK` 말고는 빨간 표시로 `DOWN`, `POOL`(풀 점검 실패), `THREAD`, `JDBC`, `SESSION`(임계 초과), `ERROR`가 나옵니다. 마우스를 올리면 점검 시각과 전체 상태가 보입니다. 에이전트가 멈춰 점검 결과가 오래되면(점검 주기의 2배에 1분을 더한 시간, 기본 7분) 주황색 `STALE`과 마지막 정상 시각이 나옵니다. 화면의 실시간 수치는 대시보드가 각 대상을 직접 호출해 얻으므로, 1과 2에서 호출을 제한했다면 대시보드 서버의 IP도 허용해야 합니다.
+브라우저로 접속해 로그인하고 그룹과 제품을 고르면 인스턴스 목록과 수치가 나옵니다. 목록의 Last Status는 에이전트의 마지막 점검 결과로, `OK` 말고는 빨간 표시로 `DOWN`, `NOPROBE`(서버는 응답하지만 프로브나 상태 페이지가 없음), `DENIED`(프로브나 상태 페이지가 감시 서버를 막음, `iwms.allow` 확인), `POOL`(풀 점검 실패), `THREAD`, `JDBC`, `SESSION`(임계 초과), `ERROR`가 나옵니다. 마우스를 올리면 점검 시각과 전체 상태가 보입니다. 에이전트가 멈춰 점검 결과가 오래되면(점검 주기의 2배에 1분을 더한 시간, 기본 7분) 주황색 `STALE`과 마지막 정상 시각이 나옵니다. 화면의 실시간 수치는 대시보드가 각 대상을 직접 호출해 얻으므로, 1과 2에서 호출을 제한했다면 대시보드 서버의 IP도 허용해야 합니다.
 
 ## 실행 옵션
 
@@ -295,6 +307,7 @@ CATALINA_OPTS="-Diwms.home=/opt/iwms" $CATALINA_HOME/bin/catalina.sh start
 | `web <제품> <그룹>` | 한 제품, 한 그룹의 웹서버만 감시. 제품: `APA` `NGX` `IPL` |
 | `url <그룹>` | 한 그룹의 URL만 감시 |
 | `list` | 읽은 감시 대상 목록 |
+| `check [그룹\|id]` | 대상마다 한 번 호출해 응답 여부와 이유(`OK` `DOWN` `NOPROBE` `DENIED` `POOL`)를 표시. 기록은 남기지 않음. 종료 코드 0은 모두 응답, 1은 응답하지 않는 대상 있음 |
 | `status [그룹]` | 대상별 마지막 점검 결과. 종료 코드 0은 모두 정상, 1은 비정상 있음, 2는 아직 결과 없음, 3은 수집 지연만 있음(에이전트가 멈췄을 수 있음) |
 | `export <종류>` | `status` `events` `alarms` `perf` `targets`를 CSV나 JSON으로 내보내기 |
 | `console` | 알람, 점검, 성능 로그를 보는 대화형 콘솔 |
@@ -332,6 +345,7 @@ java -jar iwms.jar export alarms --days 7 --out alarms.csv
 
 | 버전 | 날짜 | 내용 |
 |---|---|---|
+| v1.1.2 | 2026-12-04 | `check` 명령, 프로브 없음(`NOPROBE`)과 차단(`DENIED`)을 `DOWN`과 구분 |
 | v1.1.1 | 2026-12-03 | 대시보드 접근 제어 강화, 프로브 기본 차단, 비밀번호 해시 변경 |
 | v1.1.0 | 2026-12-02 | 최초 배포 |
 
