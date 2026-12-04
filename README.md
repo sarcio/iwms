@@ -2,6 +2,8 @@
 
 Intensive WAS Monitoring System (v1.1.3)
 
+> 이전의 moana(v0.3.x, jar 하나로 도는 가벼운 감시 도구)는 [moana-lite](https://github.com/sarcio/moana-lite)로 옮겼습니다.
+
 WAS, 웹서버, URL을 주기적으로 점검해 다운과 임계치 초과를 알람으로 알리고 성능 수치를 기록하는 감시 도구입니다. DB 없이 파일만으로 동작합니다.
 
 ## 목차
@@ -51,7 +53,7 @@ flowchart LR
 먼저 이 저장소를 받습니다. 필요한 파일이 모두 들어 있습니다.
 
 ```sh
-git clone https://github.com/sarcio/iwms.git
+git clone https://github.com/sarcio/moana.git
 ```
 
 | 받은 파일 | 쓰는 곳 |
