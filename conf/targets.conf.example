@@ -13,7 +13,9 @@
 #   mon_level     0 to 3 (default 1). Selects the check interval <code>_check_interval_level_<n> of iwms.conf.
 #   product       product name (required): WebLogic, JBoss, WebSphere, Tomcat, LENA, JEUS / Apache, IHS, Nginx, iPlanet
 #   version, server (host name), instance, service_level
-#   system_name_kr, system_code   business system the target belongs to (the System screen of the dashboard)
+#   system_name_kr, system_code   business system the target belongs to (the System screen of the dashboard).
+#                                 The timeline of an incident also shows the web servers and WAS of the same
+#                                 group with the same system_code, so give one service's targets one code.
 #   ip_address, port (required)
 #   was_admin_1, was_admin_2, call_to   names shown in alarm messages (phone numbers come from conf/sms.xml)
 

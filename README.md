@@ -1,6 +1,6 @@
 # iwms
 
-Intensive WAS Monitoring System (v1.1.2)
+Intensive WAS Monitoring System (v1.1.3)
 
 WAS, 웹서버, URL을 주기적으로 점검해 다운과 임계치 초과를 알람으로 알리고 성능 수치를 기록하는 감시 도구입니다. DB 없이 파일만으로 동작합니다.
 
@@ -9,6 +9,7 @@ WAS, 웹서버, URL을 주기적으로 점검해 다운과 임계치 초과를 �
 - [구성](#구성)
 - [설치 방법](#설치-방법)
 - [실행 옵션](#실행-옵션)
+- [장애 분석](#장애-분석)
 - [결과](#결과)
 - [제한 사항](#제한-사항)
 - [변경 이력](#변경-이력)
@@ -204,6 +205,7 @@ mon_group = SALES
 product = Tomcat
 server = ord-was01
 instance = order_11_8080
+system_code = ORD              # 같은 서비스의 웹서버와 WAS에 같은 코드. 장애 타임라인에서 함께 보여줍니다
 ip_address = 192.0.2.11
 port = 8080
 #wascheck_context = /jmon      # jmon.war로 배포한 대상만
@@ -214,6 +216,7 @@ mon_group = SALES
 product = Apache
 server = ord-web01
 instance = order
+system_code = ORD
 ip_address = 192.0.2.10
 port = 80
 
@@ -296,7 +299,7 @@ cp iwms/iwms-dashboard.war $CATALINA_BASE/webapps/ROOT.war
 CATALINA_OPTS="-Diwms.home=/opt/iwms" $CATALINA_HOME/bin/catalina.sh start
 ```
 
-브라우저로 접속해 로그인하고 그룹과 제품을 고르면 인스턴스 목록과 수치가 나옵니다. 목록의 Last Status는 에이전트의 마지막 점검 결과로, `OK` 말고는 빨간 표시로 `DOWN`, `NOPROBE`(서버는 응답하지만 프로브나 상태 페이지가 없음), `DENIED`(프로브나 상태 페이지가 감시 서버를 막음, `iwms.allow` 확인), `POOL`(풀 점검 실패), `THREAD`, `JDBC`, `SESSION`(임계 초과), `ERROR`가 나옵니다. 마우스를 올리면 점검 시각과 전체 상태가 보입니다. 에이전트가 멈춰 점검 결과가 오래되면(점검 주기의 2배에 1분을 더한 시간, 기본 7분) 주황색 `STALE`과 마지막 정상 시각이 나옵니다. 화면의 실시간 수치는 대시보드가 각 대상을 직접 호출해 얻으므로, 1과 2에서 호출을 제한했다면 대시보드 서버의 IP도 허용해야 합니다.
+브라우저로 접속해 로그인하고 그룹과 제품을 고르면 인스턴스 목록과 수치가 나옵니다. 목록의 Last Status는 에이전트의 마지막 점검 결과로, `OK` 말고는 빨간 표시로 `DOWN`, `NOPROBE`(서버는 응답하지만 프로브나 상태 페이지가 없음), `DENIED`(프로브나 상태 페이지가 감시 서버를 막음, `iwms.allow` 확인), `POOL`(풀 점검 실패), `THREAD`, `JDBC`, `SESSION`(임계 초과), `ERROR`가 나옵니다. 마우스를 올리면 점검 시각과 전체 상태가 보입니다. 위 메뉴의 Incidents와 JDBC Pools는 [장애 분석](#장애-분석)을 화면으로 보여줍니다. 에이전트가 멈춰 점검 결과가 오래되면(점검 주기의 2배에 1분을 더한 시간, 기본 7분) 주황색 `STALE`과 마지막 정상 시각이 나옵니다. 화면의 실시간 수치는 대시보드가 각 대상을 직접 호출해 얻으므로, 1과 2에서 호출을 제한했다면 대시보드 서버의 IP도 허용해야 합니다.
 
 ## 실행 옵션
 
@@ -309,6 +312,9 @@ CATALINA_OPTS="-Diwms.home=/opt/iwms" $CATALINA_HOME/bin/catalina.sh start
 | `list` | 읽은 감시 대상 목록 |
 | `check [그룹\|id]` | 대상마다 한 번 호출해 응답 여부와 이유(`OK` `DOWN` `NOPROBE` `DENIED` `POOL`)를 표시. 기록은 남기지 않음. 종료 코드 0은 모두 응답, 1은 응답하지 않는 대상 있음 |
 | `status [그룹]` | 대상별 마지막 점검 결과. 종료 코드 0은 모두 정상, 1은 비정상 있음, 2는 아직 결과 없음, 3은 수집 지연만 있음(에이전트가 멈췄을 수 있음) |
+| `incidents [--days N] [--group G]` | 최근 장애 목록(기본 7일). 장애 알람부터 복구까지가 한 건 |
+| `timeline <WAS\|WEB\|URL> <id> [시작 시각]` | 장애 전후에 어느 수치가 먼저 변했는지. 시작 시각을 빼면 그 대상의 마지막 장애. 장애가 없으면 종료 코드 2 |
+| `pools [--days N] [--group G]` | 되풀이해 포화되는 JDBC 풀 순위(기본 7일) |
 | `export <종류>` | `status` `events` `alarms` `perf` `targets`를 CSV나 JSON으로 내보내기 |
 | `console` | 알람, 점검, 성능 로그를 보는 대화형 콘솔 |
 | `-v`, `-h` | 버전, 도움말 |
@@ -320,13 +326,70 @@ java -jar iwms.jar export status --format json
 java -jar iwms.jar export alarms --days 7 --out alarms.csv
 ```
 
+## 장애 분석
+
+에이전트가 이미 남기는 성능 로그(`logs/perf/`)와 이력(`logs/error/`)만 읽습니다. 따로 수집하거나 설정할 것은 없고, 함께 볼 대상만 `targets.conf`의 `system_code`로 묶습니다.
+
+**장애 목록과 타임라인**: "무엇이 먼저 변했고 어느 서버부터 봐야 하나"에 답합니다.
+
+```sh
+java -jar iwms.jar incidents        # 최근 7일 장애
+java -jar iwms.jar timeline WAS 1   # WAS 1의 마지막 장애 전후
+```
+
+```
+START                END      TYPE    ID  GROUP        TARGET                         ALARMS     MIN  FIRST ALARM
+2026-12-03 10:00:00  10:10:00 WAS      1  SALES        ord-was01 order_11             2           10  WAS_DOWN(접속불가)
+```
+
+```
+Incident: WAS 1 ord-was01 order_11 (SALES), WAS_DOWN(접속불가)
+  from 2026-12-03 10:00:00 to 2026-12-03 10:10:00, 2 alarm(s)
+Window 2026-12-03 09:45:00 to 10:15:00, targets: WAS 1 ord-was01 order_11*, WAS 2 ord-was02 order_21, WEB 3 ord-web01 order
+
+What happened, in order (90%/100% use, doubled rate, idle workers at 0, no answer, events):
+  09:50:00  ord-web01 order          req/s                  doubled: 25.0 (usually 10.0)
+  09:52:00  ord-was01 order_11       pool:ordDS             100% reached (10/10)
+  09:56:00  ord-was01 order_11       thread                 90% reached (45/50)
+  09:58:00  ord-was01 order_11       thread                 100% reached (50/50)
+  09:58:00  ord-was01 order_11       answer                 no figures after this check until 10:10:00
+  09:58:00  ord-web01 order          idle workers           dropped to 0 (usually 20)
+  10:00:00  ord-was01 order_11       [ERROR]                WAS_DOWN(접속불가)
+  10:03:00  ord-was01 order_11       [ERROR]                WAS_DOWN(접속불가)
+  10:10:00  ord-was01 order_11       [RECOVER]              WAS_OK
+```
+
+이 예에서는 웹서버 요청이 먼저 늘고, 주문 풀이 차고, 스레드가 찬 뒤 WAS가 응답을 멈췄습니다.
+
+- 장애 한 건은 장애 알람부터 복구까지입니다. 복구 기록이 없는 v1.1.2 이전 이력은 앞 알람에서 1시간 넘게 지난 알람을 새 장애로 봅니다.
+- 타임라인은 장애 15분 전부터 복구 5분 뒤까지(최대 6시간)이고, 장애 대상과 같은 그룹, 같은 `system_code`의 웹서버와 WAS를 함께 봅니다.
+- 잡는 변화:
+  - 스레드, 풀, 힙 사용률이 90%와 100%에 처음 닿은 시각
+  - 초당 요청(Apache, Nginx)이나 응답 중 연결(Nginx)이 평소의 2배가 된 시각. 평소는 구간 직전 30분의 중앙값입니다
+  - Apache 유휴 워커가 0이 된 시각
+  - 점검 주기의 2배가 넘도록 수치가 없던 구간(응답 없음)
+  - 알람과 복구
+
+**반복 포화 JDBC 풀**: 한 번 닿은 풀보다 여러 날, 같은 시간대에 오래 차는 풀을 먼저 보여줍니다.
+
+```
+GROUP           ID  TARGET                     POOL                    FULL  90%+  LONGEST  TOTAL    PEAK      HOURS (FULL ON 2+ DAYS)
+SALES            1  ord-was01 order_11         ordDS                     4d    4d  12m      37m      10/10     17h (3d)
+SALES            1  ord-was01 order_11         batchDS                   1d    1d  -        -        5/5
+SALES            2  ord-was02 order_21         logDS                     0d    1d  -        -        9/10
+```
+
+포화는 커넥션을 모두 쓴 점검입니다. 열은 포화 일수, 90% 이상 일수, 최장 연속 포화, 포화 합계, 최고 사용, 2일 이상 포화된 시간대입니다. 수치가 없던 시간은 연속 포화에 넣지 않고 거기서 끊습니다.
+
+대시보드의 Incidents 메뉴는 대상별 차트(장애 구간, 응답 없는 구간은 회색, 알람은 빨간 선, 복구는 초록 선)와 순서표로, JDBC Pools 메뉴는 같은 순위표로 보여줍니다.
+
 ## 결과
 
 | 위치 | 내용 |
 |---|---|
 | `data/status/<유형>/<id>.status` | 대상별 마지막 점검 결과(줄마다 `키=값`) |
 | `logs/alarm/alarm.log.<날짜>` | 알람(`시각^등급^메시지[^전화번호]`) |
-| `logs/error/error.log.<날짜>` | 알람, 임계치, 백업 시간대 이력 |
+| `logs/error/error.log.<날짜>` | 알람(`ERROR`), 복구(`RECOVER`), 임계치, 백업 시간대 이력 |
 | `logs/check/check.log.<날짜>` | 점검 실패 원인 |
 | `logs/perf/<연월>/<제품>/<그룹>/<대상>/` | 성능 수치(점검마다 한 줄) |
 | `logs/thrd/` | 스레드가 임계치에 이르렀을 때 처리 중이던 요청 |
@@ -345,6 +408,7 @@ java -jar iwms.jar export alarms --days 7 --out alarms.csv
 
 | 버전 | 날짜 | 내용 |
 |---|---|---|
+| v1.1.3 | 2026-12-04 | 장애 타임라인(`incidents`, `timeline`), 반복 포화 JDBC 풀 순위(`pools`), 대시보드 Incidents와 JDBC Pools 메뉴 |
 | v1.1.2 | 2026-12-04 | `check` 명령, 프로브 없음(`NOPROBE`)과 차단(`DENIED`)을 `DOWN`과 구분 |
 | v1.1.1 | 2026-12-03 | 대시보드 접근 제어 강화, 프로브 기본 차단, 비밀번호 해시 변경 |
 | v1.1.0 | 2026-12-02 | 최초 배포 |
