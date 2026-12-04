@@ -31,8 +31,8 @@
 #                   ("command" and "none" select the built-in behaviours)
 #alarm_command=/usr/local/bin/send-alarm.sh
 #alarm_notifier=com.example.MyNotifier
-# IWMS_DEFAULT or TABLE_FORMAT ("| group | url | server | product | instance | status | admins |")
-#alarm_format=IWMS_DEFAULT
+# DEFAULT or TABLE_FORMAT ("| group | url | server | product | instance | status | admins |")
+#alarm_format=DEFAULT
 #is_alarm_send_sms=false
 #is_alarm_solution=false
 #is_alarm_was_detail=false
