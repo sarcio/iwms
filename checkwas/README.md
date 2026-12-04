@@ -12,7 +12,7 @@
 | `weblogic8` | WebLogic 8.1 | 1.12 | WebLogic 8.1 SP6 |
 | `weblogic9-11` | WebLogic 9, 10, 11 | 1.22 | WebLogic 9.2 MP3, 10.3.6 |
 | `weblogic12` | WebLogic 12.1 | 1.33 | 확인하지 못함 |
-| `jboss` | JBoss AS 4.2~7.1, EAP 4.3~6.x | 1.41 | JBoss AS 4.2.2, 5.1.0, 6.1.0, 7.1.0, EAP 4.3.0 CP09, 6.1.0, 6.2.0 |
+| `jboss` | JBoss AS 4.2-7.1, EAP 4.3-6.x | 1.41 | JBoss AS 4.2.2, 5.1.0, 6.1.0, 7.1.0, EAP 4.3.0 CP09, 6.1.0, 6.2.0 |
 | `websphere` | WebSphere 8.5, 9.0 | 1.31 | WebSphere 8.5.5.31, 9.0.5.29 |
 | `jeus` | JEUS 5, 6 | 1.31 | JEUS 5.0 Fix#27, 6.0 Fix#5 |
 
@@ -56,11 +56,11 @@
 - 호출 주소 제한(`iwms.allow`)은 `tomcat`과 같습니다.
 - JEUS 5.0 Fix#27, 6.0 Fix#5에서 확인한 것: 힙, 웹 리스너 스레드, 풀 사용 수 증가와 반납, 스레드 상세, 계정이 없거나 틀린 경우, `poolcheck=NO`, 실제 Java 5 에이전트로 수치 기록, JDBC 임계치 이력, `logs/thrd/` 기록. JEUS 7 이상은 확인하지 못했습니다.
 
-## jboss (JBoss AS 4.2~7.1, EAP 4.3~6.x)
+## jboss (JBoss AS 4.2-7.1, EAP 4.3-6.x)
 - 버전마다 폴더가 나뉘어 있지 않고 한 파일이 모든 버전을 처리합니다. 같은 서버 안의 값을 읽으므로 계정이 필요 없습니다.
   - 스레드: 포트(`listen_port`)가 같은 커넥터의 사용 중인 스레드 수와 최대 수. 같은 포트가 없으면(NAT 뒤에 있거나 앞에 Apache가 있는 경우) AJP 커넥터를 쓰고, 대상에 `jbs_thread_type = HTTP`를 적으면 HTTP 커넥터를 씁니다.
-  - JDBC 풀: 데이터소스별 사용 중인 연결 수와 최대 풀 크기. 이름은 JNDI 이름에서 `java:`와 `jboss/datasources/`를 뺀 것입니다. 함께 설치되는 예제 데이터소스 `DefaultDS`(4~6)와 `ExampleDS`(7, EAP 6)는 뺍니다. DB에 쿼리를 보내지 않습니다.
-- JBoss AS 4~6과 EAP 4, 5는 MBean(`jboss.web`, `jboss.jca`)을 읽습니다. JBoss AS 7과 EAP 6은 이 값을 MBean으로 내주지 않으므로 서버의 JBoss Web 커넥터와 IronJacamar 풀 객체를 직접 읽습니다. 읽지 못하면 JVM 전체 스레드 수만 내고 이유를 서버 로그에 남깁니다.
+  - JDBC 풀: 데이터소스별 사용 중인 연결 수와 최대 풀 크기. 이름은 JNDI 이름에서 `java:`와 `jboss/datasources/`를 뺀 것입니다. 함께 설치되는 예제 데이터소스 `DefaultDS`(4-6)와 `ExampleDS`(7, EAP 6)는 뺍니다. DB에 쿼리를 보내지 않습니다.
+- JBoss AS 4-6과 EAP 4, 5는 MBean(`jboss.web`, `jboss.jca`)을 읽습니다. JBoss AS 7과 EAP 6은 이 값을 MBean으로 내주지 않으므로 서버의 JBoss Web 커넥터와 IronJacamar 풀 객체를 직접 읽습니다. 읽지 못하면 JVM 전체 스레드 수만 내고 이유를 서버 로그에 남깁니다.
 - `display=THREAD`는 그 커넥터에서 처리 중인 요청의 스레드 이름, URI, 경과 시간을 냅니다.
 - 호출 주소 제한(`iwms.allow`)은 `tomcat`과 같습니다.
 - JBoss AS 4.2.2, 5.1.0, 6.1.0, 7.1.0, EAP 4.3.0 CP09, 6.1.0, 6.2.0에서 확인한 것: 힙, 커넥터 스레드, 데이터소스 2개의 사용 수 증가와 반납, 포트가 맞지 않을 때 AJP 커넥터, `poolcheck=NO`, 스레드 상세, 에이전트와 대시보드 화면(EAP 6.2). 예전 페이지(`jboss4`, `jboss5`, `jboss6`)는 AJP 커넥터만 세고, EAP 6에서는 풀 최대값 대신 만들어진 연결 수를 냈습니다.

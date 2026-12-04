@@ -88,7 +88,7 @@ URL만 감시한다면 1과 2는 건너뜁니다.
 | WebLogic 8.1 | `checkwas/weblogic8/` |
 | WebLogic 9, 10, 11 | `checkwas/weblogic9-11/` |
 | WebLogic 12.1 | `checkwas/weblogic12/` |
-| JBoss AS 4.2~7.1, EAP 4.3~6 | `checkwas/jboss/` |
+| JBoss AS 4.2-7.1, EAP 4.3-6 | `checkwas/jboss/` |
 | WebSphere 8.5, 9.0 | `checkwas/websphere/` |
 | JEUS 5, 6 | `checkwas/jeus/` |
 

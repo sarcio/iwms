@@ -81,7 +81,7 @@
   - `export`: 상태, 장애 이력, 알람, 성능, 대상 목록을 CSV나 JSON으로 내보냅니다(`--format`, `--days`, `--group`, `--out`)
 - 대시보드 `iwms-dashboard.war`: 에이전트가 남긴 파일을 읽어 그룹과 제품별 목록, 수치, 최근 장애를 보여주는 웹 화면.
   `java -jar iwms-dashboard.war`(또는 `bin/iwms.sh dashboard`)로 WAS 없이 띄우거나(Java 8 이상, 내장 Tomcat 9), 같은 파일을 Servlet 3.0 컨테이너에 올립니다(Java 6 이상).
-- 감시 대상에 배포하는 `wasCheck.jsp`: WebLogic 6/8/9/12, JBoss AS 4.2~7.1과 EAP 4.3~6, WebSphere 8.5/9.0, JEUS 5/6, Tomcat용. Tomcat 7 이상은 `checkwas/tomcat`
+- 감시 대상에 배포하는 `wasCheck.jsp`: WebLogic 6/8/9/12, JBoss AS 4.2-7.1과 EAP 4.3-6, WebSphere 8.5/9.0, JEUS 5/6, Tomcat용. Tomcat 7 이상은 `checkwas/tomcat`
 - `jmon.war`(`checkwas/jmon`): JSP를 배포할 수 없는 Tomcat 7 이상에 `wasCheck.jsp` 대신 배포하는 서블릿. `tomcat`과 같은 값을 돌려줍니다.
 - 설정 예제(`conf/*.example`), 실행 스크립트(`bin/iwms.sh`), 알람 연동 예시(`examples/alarm/`), 실제 실행 결과 샘플(`samples/`)
 
