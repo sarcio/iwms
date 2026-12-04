@@ -1,8 +1,10 @@
-# iwms
+# moana
 
-Intensive WAS Monitoring System (v1.1.3)
+Monitor and Alarm (v1.1.3)
 
 > 이전의 moana(v0.3.x, jar 하나로 도는 가벼운 감시 도구)는 [moana-lite](https://github.com/sarcio/moana-lite)로 옮겼습니다.
+
+> 이전 이름은 iwms입니다. 파일과 설정 이름(`iwms.jar`, `iwms.conf`, `iwms.allow`, `-Diwms.home` 등)은 아직 iwms이고, 다음 버전에서 moana로 바뀝니다.
 
 WAS, 웹서버, URL을 주기적으로 점검해 다운과 임계치 초과를 알람으로 알리고 성능 수치를 기록하는 감시 도구입니다. DB 없이 파일만으로 동작합니다.
 
@@ -63,7 +65,7 @@ git clone https://github.com/sarcio/moana.git
 | `iwms-dashboard.war` | 감시 서버의 대시보드 |
 | `examples/`, `samples/` | 알람 연동 예시, 실행 결과 예 |
 
-설치는 아래 순서로 합니다. 예시에서 감시 서버의 IP는 `192.0.2.5`, 홈 디렉터리는 `/opt/iwms`, 받은 위치는 `iwms/`입니다.
+설치는 아래 순서로 합니다. 예시에서 감시 서버의 IP는 `192.0.2.5`, 홈 디렉터리는 `/opt/moana`, 받은 위치는 `moana/`입니다.
 
 | 순서 | 설치 위치 | 설치할 것 | 필요 |
 |---|---|---|---|
@@ -113,7 +115,7 @@ wascheck_src = check.jsp         # 파일 이름. 기본 wasCheck.jsp
 
 ```sh
 mkdir -p $CATALINA_BASE/webapps/checkwas
-cp iwms/checkwas/tomcat/wasCheck.jsp $CATALINA_BASE/webapps/checkwas/
+cp moana/checkwas/tomcat/wasCheck.jsp $CATALINA_BASE/webapps/checkwas/
 ```
 
 재기동은 필요 없습니다. 이어서 `$CATALINA_BASE/webapps/checkwas/WEB-INF/web.xml`을 만들어 감시 서버(와 대시보드 서버)의 주소를 적습니다. 적지 않으면 같은 서버에서 부를 때만 응답하므로 에이전트가 403을 받습니다.
@@ -127,7 +129,7 @@ cp iwms/checkwas/tomcat/wasCheck.jsp $CATALINA_BASE/webapps/checkwas/
 **Tomcat에 jmon으로 배포**(JSP를 배포할 수 없을 때)
 
 ```sh
-cp iwms/checkwas/jmon/jmon.war $CATALINA_BASE/webapps/
+cp moana/checkwas/jmon/jmon.war $CATALINA_BASE/webapps/
 ```
 
 war 이름이 컨텍스트 경로가 되므로 `targets.conf`의 이 대상에 `wascheck_context = /jmon`을 적습니다. 감시 서버의 주소는 Tomcat의 JVM 옵션에 `-Diwms.allow=192.0.2.5`로 더합니다(적지 않으면 같은 서버에서만 응답합니다).
@@ -191,10 +193,10 @@ curl http://192.0.2.20/nginx_status      # Nginx
 Java 5 이상만 있으면 됩니다. 받은 파일을 홈 디렉터리에 둡니다.
 
 ```sh
-mkdir -p /opt/iwms
-cp iwms/iwms.jar /opt/iwms/
-cp -R iwms/conf iwms/bin /opt/iwms/
-cd /opt/iwms
+mkdir -p /opt/moana
+cp moana/iwms.jar /opt/moana/
+cp -R moana/conf moana/bin /opt/moana/
+cd /opt/moana
 cp conf/targets.conf.example conf/targets.conf
 ```
 
@@ -259,7 +261,7 @@ was      3  SALES        TCT  192.0.2.13:8080 order_31           NOPROBE  http:/
 3 target(s), 2 not answering as expected
 ```
 
-`bin/iwms.sh`는 `java -Diwms.home=/opt/iwms -jar iwms.jar`와 같습니다. 멈출 때는 프로세스를 종료합니다. `targets.conf`와 `iwms.conf`는 실행 중에 고쳐도 5초 안에 반영됩니다.
+`bin/iwms.sh`는 `java -Diwms.home=/opt/moana -jar iwms.jar`와 같습니다. 멈출 때는 프로세스를 종료합니다. `targets.conf`와 `iwms.conf`는 실행 중에 고쳐도 5초 안에 반영됩니다.
 
 나머지 설정 파일은 필요할 때 `conf/*.example`을 복사해 만듭니다. 키마다 설명이 예제 안에 있습니다.
 
@@ -275,7 +277,7 @@ was      3  SALES        TCT  192.0.2.13:8080 order_31           NOPROBE  http:/
 알람은 항상 `logs/alarm/alarm.log.<날짜>`에 남습니다. SMS나 메신저로 보내려면 `conf/iwms.conf`에 실행할 명령을 적습니다.
 
 ```sh
-alarm_command=/opt/iwms/bin/send-alarm.sh    # send-alarm.sh <등급> <메시지> [-phone=<번호>]
+alarm_command=/opt/moana/bin/send-alarm.sh    # send-alarm.sh <등급> <메시지> [-phone=<번호>]
 ```
 
 등급은 0 복구, 1 정보, 2 경미, 3 주요, 4 심각입니다. 명령 대신 `iwms.alarm.AlarmNotifier`를 구현한 클래스를 `alarm_notifier`에 적을 수도 있습니다. 두 방식의 예시가 `examples/alarm/`에 있습니다.
@@ -285,20 +287,20 @@ alarm_command=/opt/iwms/bin/send-alarm.sh    # send-alarm.sh <등급> <메시지
 화면이 필요할 때만 합니다. 에이전트와 같은 홈 디렉터리를 읽습니다. WAS를 따로 두지 않고 war만으로 띄울 수 있습니다(Java 8 이상).
 
 ```sh
-cp /opt/iwms/conf/users.conf.example /opt/iwms/conf/users.conf    # 로그인 계정을 고칩니다
-java -jar /opt/iwms/iwms.jar passwd                                  # 비밀번호를 두 번 입력하면 password = ... 줄이 나옵니다
-java -jar iwms/iwms-dashboard.war --home /opt/iwms --port 8080      # http://192.0.2.5:8080/
+cp /opt/moana/conf/users.conf.example /opt/moana/conf/users.conf    # 로그인 계정을 고칩니다
+java -jar /opt/moana/iwms.jar passwd                                  # 비밀번호를 두 번 입력하면 password = ... 줄이 나옵니다
+java -jar moana/iwms-dashboard.war --home /opt/moana --port 8080      # http://192.0.2.5:8080/
 ```
 
 예제 계정의 비밀번호(`changeme`)는 문서에 공개되어 있어서, 바꾸지 않으면 로그인을 거부합니다.
 
-옵션은 `--port`(기본 8080), `--address`(받을 주소, 기본 `127.0.0.1`), `--home`, `--work`(작업 폴더, 기본 `<홈>/work/dashboard`)입니다. 기본으로는 이 서버에서만 접속할 수 있습니다. 다른 PC에서 보려면 HTTPS 프록시(Apache, Nginx)를 앞에 두고 프록시만 접속하게 하거나, `--address 0.0.0.0`으로 열되 신뢰할 수 있는 망에서만 씁니다. war를 홈 디렉터리에 두었다면 `/opt/iwms/bin/iwms.sh dashboard --port 8080`도 같습니다.
+옵션은 `--port`(기본 8080), `--address`(받을 주소, 기본 `127.0.0.1`), `--home`, `--work`(작업 폴더, 기본 `<홈>/work/dashboard`)입니다. 기본으로는 이 서버에서만 접속할 수 있습니다. 다른 PC에서 보려면 HTTPS 프록시(Apache, Nginx)를 앞에 두고 프록시만 접속하게 하거나, `--address 0.0.0.0`으로 열되 신뢰할 수 있는 망에서만 씁니다. war를 홈 디렉터리에 두었다면 `/opt/moana/bin/iwms.sh dashboard --port 8080`도 같습니다.
 
 이미 쓰는 WAS(Tomcat 7 이상, Java 6 이상)가 있으면 같은 파일을 ROOT 컨텍스트로 올려도 됩니다.
 
 ```sh
-cp iwms/iwms-dashboard.war $CATALINA_BASE/webapps/ROOT.war
-CATALINA_OPTS="-Diwms.home=/opt/iwms" $CATALINA_HOME/bin/catalina.sh start
+cp moana/iwms-dashboard.war $CATALINA_BASE/webapps/ROOT.war
+CATALINA_OPTS="-Diwms.home=/opt/moana" $CATALINA_HOME/bin/catalina.sh start
 ```
 
 브라우저로 접속해 로그인하고 그룹과 제품을 고르면 인스턴스 목록과 수치가 나옵니다. 목록의 Last Status는 에이전트의 마지막 점검 결과로, `OK` 말고는 빨간 표시로 `DOWN`, `NOPROBE`(서버는 응답하지만 프로브나 상태 페이지가 없음), `DENIED`(프로브나 상태 페이지가 감시 서버를 막음, `iwms.allow` 확인), `POOL`(풀 점검 실패), `THREAD`, `JDBC`, `SESSION`(임계 초과), `ERROR`가 나옵니다. 마우스를 올리면 점검 시각과 전체 상태가 보입니다. 위 메뉴의 Incidents와 JDBC Pools는 [장애 분석](#장애-분석)을 화면으로 보여줍니다. 에이전트가 멈춰 점검 결과가 오래되면(점검 주기의 2배에 1분을 더한 시간, 기본 7분) 주황색 `STALE`과 마지막 정상 시각이 나옵니다. 화면의 실시간 수치는 대시보드가 각 대상을 직접 호출해 얻으므로, 1과 2에서 호출을 제한했다면 대시보드 서버의 IP도 허용해야 합니다.
